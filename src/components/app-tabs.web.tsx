@@ -90,5 +90,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   button: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: Space.s1, minHeight: Layout.minTouchTarget },
-  label: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
+  label: { fontSize: 10, lineHeight: 12, fontWeight: '400' },
 });

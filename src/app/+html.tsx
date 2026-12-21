@@ -37,7 +37,7 @@ export default function Root({ children }: PropsWithChildren) {
           href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=M+PLUS+1+Code:wght@400;700&display=swap"
         />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: `html,body{background:${bg};}body{text-autospace:normal;}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `html,body{background:${bg};}body{text-autospace:normal;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}` }} />
         {headNodes}
       </head>
       <body {...bodyAttributes}>
