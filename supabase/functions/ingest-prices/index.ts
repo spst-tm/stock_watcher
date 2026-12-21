@@ -15,7 +15,7 @@
  *   2. 前日終値が保存済みの値と大きくずれたら分割とみなし、履歴を取り直す
  *   3. 履歴が無い銘柄の過去約400日分を取得（TIINGO_API_KEY があれば Tiingo、無ければ Yahoo Finance）
  */
-import { checkIngestSecret, json, requireEnv } from '../_shared/auth.ts';
+import { checkIngestSecret, errorMessage, json, requireEnv } from '../_shared/auth.ts';
 import {
   createServiceClient,
   getPreviousCloses,
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     return json(summary);
   } catch (err) {
     console.error(err);
-    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ error: errorMessage(err) }, 500);
   }
 });
 
