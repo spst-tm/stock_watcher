@@ -5,10 +5,12 @@ import { ChevronDown, ChevronUp, Trash2, type LucideIcon } from 'lucide-react-na
 
 import { ActionRow, HeaderTextButton } from '@/components/form';
 import { ListSection } from '@/components/list';
-import { confirmDestructive, runOrShowError } from '@/lib/dialog';
+import { confirmDestructive, runOrShowError, showMessage } from '@/lib/dialog';
 import type { Watchlist } from '@/lib/types';
 import {
+  addPresetList,
   createList,
+  ListPresets,
   deleteList,
   MaxListNameLength,
   moveList,
@@ -18,6 +20,7 @@ import {
   updateWatchStateWith,
   useWatchState,
   watchesInList,
+  type ListPreset,
 } from '@/lib/watch-store';
 import { fontFor, Layout, PressedOpacity, Size, Space, TextStyles, useTheme } from '@/theme';
 
@@ -27,10 +30,25 @@ export default function ListsScreen() {
   const state = useWatchState();
   const lists = sortedLists(state);
   const [newName, setNewName] = useState('');
+  const [addingPreset, setAddingPreset] = useState<string | null>(null);
 
   const add = () => {
     if (!newName.trim()) return;
     if (runOrShowError(() => updateWatchStateWith((s) => createList(s, newName)))) setNewName('');
+  };
+
+  const addPreset = async (preset: ListPreset) => {
+    setAddingPreset(preset.id);
+    try {
+      const { missing } = await addPresetList(preset);
+      if (missing.length) {
+        showMessage(`「${preset.name}」を追加しました`, `銘柄マスタに見つからなかったため、${missing.map((m) => m.name).join('・')}は入れていません。`);
+      }
+    } catch (e) {
+      showMessage('リストを追加できませんでした', e instanceof Error ? e.message : String(e));
+    } finally {
+      setAddingPreset(null);
+    }
   };
 
   return (
@@ -64,6 +82,18 @@ export default function ListsScreen() {
             />
           </View>
           <ActionRow title="＋ リストを作成" onPress={add} disabled={!newName.trim()} />
+        </ListSection>
+
+        <ListSection title="テンプレートから追加" footer="銘柄が入ったリストを作ります。銘柄はあとから入れ替えられます。">
+          {ListPresets.map((preset) => {
+            const exists = lists.some((l) => l.name === preset.name);
+            const title = addingPreset === preset.id
+              ? `${preset.name}を追加中…`
+              : exists
+                ? `${preset.name}（追加済み）`
+                : `＋ ${preset.name}（${preset.items.length}銘柄）`;
+            return <ActionRow key={preset.id} title={title} onPress={() => addPreset(preset)} disabled={exists || addingPreset != null} />;
+          })}
         </ListSection>
       </View>
     </ScrollView>

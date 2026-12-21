@@ -7,11 +7,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
 
 import { authStorage as storage } from '../storage';
-import { diffState, fetchRemoteState, isEmptyOps, pushOps, remapInstruments } from './remote';
+import type { Instrument } from '../types';
+import { diffState, fetchRemoteState, findInstruments, isEmptyOps, pushOps, remapInstruments } from './remote';
+import { applyPreset, localPresetInstrument, presetKey, type ListPreset, type PresetItem } from './presets';
 import { buildDemoState } from './seed';
 import { emptyState, parseState, type WatchState } from './state';
 
 export * from './state';
+export { ListPresets, type ListPreset, type PresetItem } from './presets';
 
 const StorageKey = 'stock-watcher/watch-state';
 
@@ -92,6 +95,27 @@ export function resetWatchState(mode: 'empty' | 'demo'): void {
     return;
   }
   updateWatchState(() => emptyState);
+}
+
+/**
+ * テンプレートからリストを入れる。ログイン中は銘柄マスタから銘柄を探し、見つからない銘柄は飛ばす。
+ * 返り値: 足した銘柄の数と、見つからなかった銘柄
+ */
+export async function addPresetList(preset: ListPreset): Promise<{ added: number; missing: PresetItem[] }> {
+  const client = sync.client;
+  const resolved = new Map<string, Instrument>();
+  if (client) {
+    for (const [key, inst] of await findInstruments(client, preset.items)) resolved.set(key, inst);
+  } else {
+    for (const item of preset.items) resolved.set(presetKey(item), localPresetInstrument(item));
+  }
+  let result = { added: 0, missing: [] as PresetItem[] };
+  updateWatchState((s) => {
+    const r = applyPreset(s, preset, resolved);
+    result = { added: r.added, missing: r.missing };
+    return r.state;
+  });
+  return result;
 }
 
 // ---------------------------------------------------------------------------
