@@ -67,3 +67,15 @@ curl -X POST "$SUPABASE_URL/functions/v1/evaluate-alerts" \
   -H "x-ingest-secret: $INGEST_SECRET" -H 'Content-Type: application/json' \
   -d '{"market":"JP","dryRun":true}'
 ```
+
+## ホーム画面のアプリでのログイン
+
+iPhone のホーム画面に追加したアプリは、Safari とログイン状態（保存データ）を共有しない。メールのリンクは Safari で開くので、リンクだけではホーム画面のアプリにログインできない。
+
+1. ホーム画面のアプリのログイン画面でメールを送る → 届いたリンクを開く（Safari がログインし、設定画面が開く）
+2. Safari の設定画面の「ホーム画面のアプリでログイン」で「ログインコードを出す」
+3. ホーム画面のアプリに戻り、メールアドレスとコードを入れる
+
+コードは `login-code` 関数が、Safari でログイン済みの本人にだけ発行する（Supabase Auth の email OTP を `admin.generateLink` で作る。メールは送らない）。1 時間有効で 1 回だけ使える。
+
+本番への反映: `npx supabase functions deploy login-code`

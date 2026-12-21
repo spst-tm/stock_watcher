@@ -438,3 +438,8 @@ import_map = "./functions/deno.json"
 [functions.push]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Safari でログインした本人に、ホーム画面のアプリへ入れるログインコードを出す。関数の中でトークンを確かめる
+[functions.login-code]
+verify_jwt = false
+import_map = "./functions/deno.json"

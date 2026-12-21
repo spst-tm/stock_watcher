@@ -123,6 +123,23 @@ export async function verifySignInCode(email: string, code: string): Promise<voi
   if (error) throw new Error(error.message.includes('expired') || error.message.includes('invalid') ? 'コードが違うか、期限が切れています' : error.message);
 }
 
+/**
+ * ホーム画面に追加したアプリでログインするためのコード（Safari でログインしている本人にだけ出す）。
+ * iPhone のホーム画面のアプリは Safari とログイン状態を共有せず、メールのリンクは Safari で開くため。
+ */
+export async function requestHomeScreenLoginCode(): Promise<{ code: string; expiresInSeconds: number }> {
+  const { data, error } = await client().functions.invoke<{ code: string; expiresInSeconds: number }>('login-code', {
+    method: 'POST',
+  });
+  if (error) {
+    const context = (error as { context?: Response }).context;
+    const body = context && typeof context.json === 'function' ? ((await context.json().catch(() => null)) as { error?: string } | null) : null;
+    throw new Error(body?.error ?? 'コードを発行できませんでした');
+  }
+  if (!data?.code) throw new Error('コードを発行できませんでした');
+  return data;
+}
+
 export async function signOut(): Promise<void> {
   await client().auth.signOut();
 }

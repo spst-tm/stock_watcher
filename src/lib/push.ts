@@ -12,6 +12,7 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { isIosDevice as isIos, isStandaloneApp as isStandalone } from './pwa';
 import { supabase } from './supabase';
 
 export type PushState =
@@ -28,19 +29,6 @@ const isWeb = Platform.OS === 'web' && typeof window !== 'undefined';
 
 function baseUrl(): string {
   return (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
-}
-
-function isIos(): boolean {
-  const ua = navigator.userAgent;
-  // iPadOS の Safari は Mac と名乗るので、タッチの有無で見分ける
-  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-}
-
-function isStandalone(): boolean {
-  return (
-    window.matchMedia?.('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }
 
 function hasPushApi(): boolean {
