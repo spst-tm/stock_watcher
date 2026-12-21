@@ -84,6 +84,25 @@ export const GlowColors = {
   light: [tokens.color.light['glow-1'], tokens.color.light['glow-2'], tokens.color.light['glow-3']],
 } as const;
 
+/**
+ * リストの目印の色（SPICA の表現色 spark-*）。状態ではなく「どのリストか」を見分けるためだけに使う。
+ * 上昇・下落と取り違えないよう、赤と緑は入れない。
+ */
+export const ListColorNames = ['orange', 'yellow', 'lime', 'cyan', 'blue', 'violet', 'pink'] as const;
+export type ListColorName = (typeof ListColorNames)[number];
+export const ListColors: Record<ListColorName, string> = Object.fromEntries(
+  ListColorNames.map((n) => [n, tokens.expressive[`spark-${n}`].value]),
+) as Record<ListColorName, string>;
+export const ListColorLabel: Record<ListColorName, string> = {
+  orange: 'オレンジ',
+  yellow: '黄',
+  lime: 'ライム',
+  cyan: '水色',
+  blue: '青',
+  violet: '紫',
+  pink: 'ピンク',
+};
+
 /** SPICA: iOS / Web アプリはダーク専用 */
 export const DefaultAppearance: 'dark' | 'light' | 'system' = 'dark';
 

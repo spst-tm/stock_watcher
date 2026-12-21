@@ -2,11 +2,18 @@
  * リストのテンプレート（リスト編集画面の「テンプレートから追加」）。
  * 銘柄は instruments テーブルの market + symbol で探す（米国株のシンボルは Finnhub の表記。例: BRK.B）。
  */
-import type { Currency, Instrument, Market } from '../types';
-import { addWatch, createList, randomId, sortedLists, type IdFactory, type WatchState } from './state';
+import type { Currency, Instrument, ListCategory, ListColor, Market } from '../types';
+import { addWatch, createList, randomId, setListColor, sortedLists, type IdFactory, type WatchState } from './state';
 
 export type PresetItem = { market: Market; symbol: string; name: string };
-export type ListPreset = { id: string; name: string; description: string; items: PresetItem[] };
+export type ListPreset = {
+  id: string;
+  name: string;
+  description: string;
+  category: ListCategory | null;
+  color: ListColor;
+  items: PresetItem[];
+};
 
 const us = (symbol: string, name: string): PresetItem => ({ market: 'US', symbol, name });
 const jp = (symbol: string, name: string): PresetItem => ({ market: 'JP', symbol, name });
@@ -16,6 +23,8 @@ export const ListPresets: ListPreset[] = [
     id: 'us-frontier-tech',
     name: '米国株 最先端テック',
     description: 'AI・宇宙・量子コンピューター・ハイボラ',
+    category: 'growth',
+    color: 'violet',
     items: [
       us('ANT', 'Anthropic'),
       us('SPCX', 'SpaceX'),
@@ -43,6 +52,8 @@ export const ListPresets: ListPreset[] = [
     id: 'us-big-tech',
     name: '米国株 FANG系',
     description: '大型テック',
+    category: 'growth',
+    color: 'blue',
     items: [
       us('PLTR', 'Palantir'),
       us('GOOGL', 'Alphabet'),
@@ -70,6 +81,8 @@ export const ListPresets: ListPreset[] = [
     id: 'us-large-cap',
     name: '米国株 大手',
     description: '金融・ディフェンシブ・景気敏感の大型株',
+    category: 'stable',
+    color: 'cyan',
     items: [
       us('GS', 'Goldman Sachs'),
       us('JPM', 'JPMorgan Chase'),
@@ -97,6 +110,8 @@ export const ListPresets: ListPreset[] = [
     id: 'leveraged-etf',
     name: 'レバレッジETF',
     description: '指数・セクター・個別株のレバレッジETF',
+    category: null,
+    color: 'orange',
     items: [
       us('SNDG', 'SanDisk 2倍（Leverage Shares）'),
       us('SNDU', 'SanDisk 2倍（T-REX）'),
@@ -124,6 +139,8 @@ export const ListPresets: ListPreset[] = [
     id: 'jp-shareholder-perks',
     name: '日本 優待株',
     description: '株主優待が人気の銘柄（内容は各社の最新IRで確認）',
+    category: 'perks',
+    color: 'pink',
     items: [
       jp('9616', '共立メンテナンス'),
       jp('9279', 'ギフトホールディングス'),
@@ -151,6 +168,8 @@ export const ListPresets: ListPreset[] = [
     id: 'jp-high-dividend',
     name: '日本 安定高配当株',
     description: 'リース・商社・住宅・金融・通信などの高配当株',
+    category: 'dividend',
+    color: 'yellow',
     items: [
       jp('8593', '三菱HCキャピタル'),
       jp('8058', '三菱商事'),
@@ -198,7 +217,10 @@ export function applyPreset(
   const newId = opts.newId ?? randomId;
   let s = state;
   let listId = sortedLists(s).find((l) => l.name === preset.name)?.id;
-  if (!listId) [s, listId] = createList(s, preset.name, newId);
+  if (!listId) {
+    [s, listId] = createList(s, preset.name, newId, preset.category);
+    s = setListColor(s, listId, preset.color);
+  }
   const missing: PresetItem[] = [];
   let added = 0;
   for (const item of preset.items) {
@@ -208,7 +230,7 @@ export function applyPreset(
       continue;
     }
     const before = s.entries.length;
-    [s] = addWatch(s, inst, [listId], { newId, now: opts.now });
+    [s] = addWatch(s, inst, [listId], { newId, now: opts.now, defaultDips: true });
     if (s.entries.length > before) added++;
   }
   return { state: s, listId, added, missing };

@@ -2,7 +2,7 @@
  * 開発用のモック。データ担当の実装がつながるまで、画面とロジックはこれで動かす。
  * 価格は実在の値ではない。同じ日付なら同じ値を返す（乱数は銘柄コードと日付から決める）。
  */
-import type { Instrument, Market, Quote } from '../types';
+import type { Fundamentals, Instrument, Market, Quote } from '../types';
 import type { DailyBar, MarketDataProvider } from './types';
 
 type Seed = { market: Market; symbol: string; name: string; kana?: string; price: number };
@@ -150,5 +150,26 @@ export class MockMarketDataProvider implements MarketDataProvider {
     return buildBars(seed, this.now(), 520).filter(
       (bar) => bar.date >= opts.from && (!opts.to || bar.date <= opts.to),
     );
+  }
+
+  /** 指標もサンプル（銘柄コードから決める。ETF は決算が無いので配当だけ） */
+  async getFundamentals(instruments: Instrument[]): Promise<Record<string, Fundamentals>> {
+    const out: Record<string, Fundamentals> = {};
+    for (const inst of instruments) {
+      const seed = seedById.get(inst.id);
+      if (!seed) continue;
+      const r = (k: string) => hash01(`${inst.id}:${k}`);
+      const isEtf = /ETF/.test(seed.name);
+      const yieldRate = r('div') < 0.25 ? 0 : 0.005 + r('yield') * 0.045;
+      out[inst.id] = {
+        dividendTtm: Math.round(seed.price * yieldRate * 100) / 100,
+        revenueGrowth: isEtf ? null : Math.round((r('growth') * 0.6 - 0.05) * 1000) / 1000,
+        revenueGrowthBasis: isEtf ? null : 'quarter',
+        equityRatio: isEtf ? null : Math.round((0.15 + r('equity') * 0.6) * 1000) / 1000,
+        roe: isEtf ? null : Math.round((r('roe') * 0.3 - 0.02) * 1000) / 1000,
+        updatedAt: this.now().toISOString(),
+      };
+    }
+    return out;
   }
 }

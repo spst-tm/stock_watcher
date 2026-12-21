@@ -43,12 +43,24 @@ pg_cron ──(pg_net)──▶ Edge Functions ──▶ Yahoo Finance / JPX / F
 | 米国株の日足 | `ingest-prices` `{"market":"US"}` | 火〜土 6:30（米国の引け後） | Finnhub `/quote` を当日の日足として保存。履歴は Tiingo か Yahoo Finance |
 | ニュース | `ingest-news` | 3時間ごと | ウォッチされている銘柄ごとに取得。同じ URL は入れ直さない |
 | 銘柄マスタ | `sync-instruments` | 日曜 5:00 / 5:30 | 一覧から消えた銘柄は `is_active = false` |
+| 指標 | `ingest-fundamentals` | 毎時 40 分 | 配当（直近1年）・売上成長率・自己資本比率・ROE を Yahoo Finance から取得し `instrument_fundamentals` に保存。72 時間より古い銘柄を古い順に、1回 30 銘柄ほど |
 | 掃除 | （SQL のみ） | 毎日 4:00 | ニュースは180日、実行記録は30日で削除 |
 
 - 取り込むのは**誰かがウォッチしている銘柄だけ**（`watched_instruments` ビュー）。全銘柄の日足は持たない
 - 価格は**分割調整済み**で保存する。分割・併合を見つけたら（Yahoo は分割イベント、J-Quants は調整係数、米国株は前日終値のずれ）その銘柄の履歴を取り直す
 - 1回の実行は 120 秒で打ち切る（Edge Functions の無料枠は 150 秒）。残りは次回に回す。目安は日本株 50〜60 銘柄、米国株 100 銘柄ほど
 - 実行結果は `ingest_runs` に残る（service_role だけが読める）
+
+### 一覧の指標（カテゴリごと）
+
+| カテゴリ | 見る指標 | 出どころ |
+| --- | --- | --- |
+| 配当 | 配当利回り（直近1年の配当 ÷ 現在値）・年間配当 | Yahoo チャート API の `events=div` |
+| 優待 | 優待の内容・必要株数とその金額 | 無料の API が無いので `src/lib/perks.ts` に手で持つ（テンプレートの20銘柄） |
+| ハイグロース | 売上成長率（直近四半期の前年同期比、無ければ前年比）・ROE | Yahoo `fundamentals-timeseries`（キー不要） |
+| 安定 | 自己資本比率・値動きの大きさ（1年の日次変動の年率） | 自己資本比率は Yahoo、値動きはアプリが日足から計算 |
+
+ロゴは Financial Modeling Prep の公開画像（`https://financialmodelingprep.com/image-stock/<ティッカー>.png`、キー不要）。無い銘柄はコードの文字に戻す。
 
 ## アプリからの使い方
 
@@ -79,7 +91,7 @@ await provider.getNews(instruments, { limit: 30 });             // 関連ニュ�
 ```bash
 cp supabase/functions/.env.example supabase/functions/.env   # 値を書き込む（git に入らない）
 npx supabase secrets set --env-file supabase/functions/.env
-npx supabase functions deploy ingest-prices ingest-news sync-instruments
+npx supabase functions deploy ingest-prices ingest-news sync-instruments ingest-fundamentals
 ```
 
 ### 3. 定期実行をつなぐ
@@ -99,6 +111,7 @@ curl -X POST $URL/sync-instruments -H "$H" -d '{"market":"US"}'
 curl -X POST $URL/ingest-prices    -H "$H" -d '{"market":"JP"}'
 curl -X POST $URL/ingest-prices    -H "$H" -d '{"market":"US"}'
 curl -X POST $URL/ingest-news      -H "$H"
+curl -X POST $URL/ingest-fundamentals -H "$H"
 ```
 
 ### ローカル

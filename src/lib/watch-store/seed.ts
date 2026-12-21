@@ -30,7 +30,8 @@ export function buildDemoState(): WatchState {
   [s] = addDipLevel(s, w, { kind: 'price', value: 236, shares: 10 });
   [s] = addDipLevel(s, w, { kind: 'price', value: 215, shares: 10 });
 
-  [s, w] = addWatch(s, inst('US:NVDA'), [us]);
-  [s] = addWatch(s, inst('US:MSFT'), [us]);
+  // 自動の3段（52週高値から −10% / −20% / −30%）
+  [s, w] = addWatch(s, inst('US:NVDA'), [us], { defaultDips: true });
+  [s] = addWatch(s, inst('US:MSFT'), [us], { defaultDips: true });
   return { ...s, origin: 'demo' };
 }

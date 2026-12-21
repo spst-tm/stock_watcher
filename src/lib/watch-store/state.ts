@@ -7,6 +7,8 @@ import type {
   DipLevel,
   DipStoredStatus,
   Instrument,
+  ListCategory,
+  ListColor,
   Watch,
   Watchlist,
   WatchlistEntry,
@@ -34,6 +36,12 @@ export const emptyState: WatchState = {
 };
 
 export const MaxDipSteps = 10;
+
+/**
+ * 銘柄を足したときに自動で入れる押し目（基準価格 = 52週高値からの下落率）。
+ * あとから銘柄ごとに変えられる。supabase/migrations の既定値と同じにしておく。
+ */
+export const DefaultDipDrawdowns = [10, 20, 30] as const;
 export const MaxListNameLength = 50;
 
 export type IdFactory = () => string;
@@ -105,15 +113,30 @@ function cleanName(name: string): string {
   return trimmed;
 }
 
-export function createList(state: WatchState, name: string, newId: IdFactory = randomId): [WatchState, string] {
+export function createList(
+  state: WatchState,
+  name: string,
+  newId: IdFactory = randomId,
+  category: ListCategory | null = null,
+): [WatchState, string] {
   const id = newId();
-  const list: Watchlist = { id, name: cleanName(name), sortOrder: state.watchlists.length };
+  const list: Watchlist = { id, name: cleanName(name), sortOrder: state.watchlists.length, category };
   return [{ ...state, watchlists: normalizeSortOrder([...sortedLists(state), list]) }, id];
 }
 
 export function renameList(state: WatchState, listId: string, name: string): WatchState {
   const clean = cleanName(name);
   return { ...state, watchlists: state.watchlists.map((l) => (l.id === listId ? { ...l, name: clean } : l)) };
+}
+
+/** リストのカテゴリを決める（null はなし） */
+export function setListCategory(state: WatchState, listId: string, category: ListCategory | null): WatchState {
+  return { ...state, watchlists: state.watchlists.map((l) => (l.id === listId ? { ...l, category } : l)) };
+}
+
+/** リストの目印の色を決める（null は色なし） */
+export function setListColor(state: WatchState, listId: string, color: ListColor | null): WatchState {
+  return { ...state, watchlists: state.watchlists.map((l) => (l.id === listId ? { ...l, color } : l)) };
 }
 
 /** リストを消す。中の銘柄（押し目の設定）は残す */
@@ -141,7 +164,7 @@ export function addWatch(
   state: WatchState,
   instrument: Instrument,
   listIds: string[],
-  opts: { newId?: IdFactory; now?: Date } = {},
+  opts: { newId?: IdFactory; now?: Date; defaultDips?: boolean } = {},
 ): [WatchState, string] {
   const existing = findWatchByInstrument(state, instrument.id);
   let next: WatchState = { ...state, instruments: { ...state.instruments, [instrument.id]: instrument } };
@@ -159,9 +182,18 @@ export function addWatch(
       createdAt: (opts.now ?? new Date()).toISOString(),
     };
     next = { ...next, watches: { ...next.watches, [watchId]: watch } };
+    if (opts.defaultDips) next = addDefaultDips(next, watchId, opts.newId);
   }
   const current = listIdsOfWatch(next, watchId);
   return [setWatchLists(next, watchId, [...new Set([...current, ...listIds])]), watchId];
+}
+
+/** 押し目がまだ無いウォッチに、既定の3段（52週高値から −10% / −20% / −30%）を入れる */
+export function addDefaultDips(state: WatchState, watchId: string, newId: IdFactory = randomId): WatchState {
+  if (dipLevelsOfWatch(state, watchId).length > 0) return state;
+  let s = state;
+  for (const value of DefaultDipDrawdowns) [s] = addDipLevel(s, watchId, { kind: 'drawdown_pct', value, shares: null }, newId);
+  return s;
 }
 
 /** ウォッチが入るリストをまとめて決める（1銘柄を複数リストに入れられる） */

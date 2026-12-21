@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Instrument, Market, Quote } from '../types';
+import type { Fundamentals, Instrument, Market, Quote } from '../types';
 import type { DailyBar, MarketDataProvider, NewsItem, NewsProvider } from './types';
 
 type InstrumentRecord = Pick<Instrument, 'id' | 'market' | 'symbol' | 'name' | 'currency'>;
@@ -23,6 +23,16 @@ type LatestQuoteRecord = {
   date: string;
   close: number | string;
   prev_close: number | string | null;
+};
+
+type FundamentalsRecord = {
+  instrument_id: string;
+  dividend_ttm: number | string | null;
+  revenue_growth: number | string | null;
+  revenue_growth_basis: Fundamentals['revenueGrowthBasis'];
+  equity_ratio: number | string | null;
+  roe: number | string | null;
+  updated_at: string | null;
 };
 
 type NewsRecord = {
@@ -122,6 +132,30 @@ export class SupabaseMarketDataProvider implements MarketDataProvider, NewsProvi
       close: Number(r.close),
       volume: num(r.volume),
     }));
+  }
+
+  async getFundamentals(instruments: Instrument[]): Promise<Record<string, Fundamentals>> {
+    if (instruments.length === 0) return {};
+    const { data, error } = await this.client
+      .from('instrument_fundamentals')
+      .select('instrument_id, dividend_ttm, revenue_growth, revenue_growth_basis, equity_ratio, roe, updated_at')
+      .in(
+        'instrument_id',
+        instruments.map((i) => i.id),
+      );
+    if (error) throw error;
+    const out: Record<string, Fundamentals> = {};
+    for (const r of (data ?? []) as FundamentalsRecord[]) {
+      out[r.instrument_id] = {
+        dividendTtm: num(r.dividend_ttm),
+        revenueGrowth: num(r.revenue_growth),
+        revenueGrowthBasis: r.revenue_growth_basis,
+        equityRatio: num(r.equity_ratio),
+        roe: num(r.roe),
+        updatedAt: r.updated_at,
+      };
+    }
+    return out;
   }
 
   async getNews(instruments: Instrument[], opts: { limit?: number; since?: string } = {}): Promise<NewsItem[]> {

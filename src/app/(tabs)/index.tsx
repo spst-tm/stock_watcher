@@ -1,28 +1,38 @@
 import { router } from 'expo-router';
-import { Bell, Layers, Plus, Star } from 'lucide-react-native';
+import { ArrowUpDown, Bell, Layers, Plus, Star } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Chips } from '@/components/chips';
 import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
-import { dipStatus, InstrumentRow } from '@/components/instrument-row';
+import { dipStatus } from '@/components/instrument-row';
 import { ListRow, ListSection } from '@/components/list';
 import { QuickActions } from '@/components/quick-actions';
 import { Screen } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
 import { Text } from '@/components/text';
-import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
+import { WatchListRow } from '@/components/watch-list-row';
+import { useWatchSnapshots } from '@/hooks/use-market-data';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
+import { CategoryLabel, categoryOf, ListCategories } from '@/lib/categories';
 import { isMockProvider } from '@/lib/market-data';
-import type { Watch } from '@/lib/types';
-import { sortedLists, unlistedWatches, useWatchState, watchesInList } from '@/lib/watch-store';
-import { Space, useTheme } from '@/theme';
+import { sortWatches, WatchSortLabel, WatchSorts, type WatchSort } from '@/lib/sort';
+import type { ListCategory, Watch, Watchlist } from '@/lib/types';
+import {
+  listIdsOfWatch,
+  setListCategory,
+  sortedLists,
+  unlistedWatches,
+  updateWatchState,
+  useWatchState,
+  watchesInList,
+} from '@/lib/watch-store';
+import { ListColors, PressedOpacity, Size, Space, useTheme } from '@/theme';
 
 const ALL = 'all';
 const UNLISTED = 'unlisted';
-/** 行のスパークラインに使う日数 */
-const SparklineDays = 20;
+const NO_CATEGORY = 'none';
 
 /** ウォッチ（ホーム）: 買い場の近い銘柄の数 → 操作 → 検索 → リストの切り替え → 銘柄 */
 export default function WatchScreen() {
@@ -32,6 +42,7 @@ export default function WatchScreen() {
   // iPhone のホーム画面・Mac のウィジェットにも同じ内容を渡す
   useWidgetSync(snapshots, market.loading);
   const [selected, setSelected] = useState(ALL);
+  const [sort, setSort] = useState<WatchSort>('default');
 
   const lists = sortedLists(state);
   const unlisted = unlistedWatches(state);
@@ -46,7 +57,16 @@ export default function WatchScreen() {
       allWatches.push(w);
     }
   }
-  const watches = listId === ALL ? allWatches : listId === UNLISTED ? unlisted : watchesInList(state, listId);
+  const listed = listId === ALL ? allWatches : listId === UNLISTED ? unlisted : watchesInList(state, listId);
+  const watches = sortWatches(listed, sort, (w) => {
+    const snap = snapshots[w.id];
+    return {
+      price: snap?.quote?.price ?? null,
+      nextTarget: snap?.next?.targetPrice ?? null,
+      changeRate: snap?.quote?.changeRate ?? null,
+    };
+  });
+  const nextSort = () => setSort(WatchSorts[(WatchSorts.indexOf(sort) + 1) % WatchSorts.length]);
 
   let reached = 0;
   let near = 0;
@@ -57,6 +77,22 @@ export default function WatchScreen() {
     if (status === 'reached') reached++;
     else if (status === 'near') near++;
   }
+
+  const selectedList = lists.find((l) => l.id === listId) ?? null;
+  const listCategory = selectedList ? categoryOf(selectedList) : null;
+  const listById = new Map(lists.map((l) => [l.id, l]));
+  // 「すべて」では、銘柄が入っている最初のリストのカテゴリで指標を出す
+  const firstListOf = (w: Watch): Watchlist | null =>
+    listIdsOfWatch(state, w.id)
+      .map((id) => listById.get(id))
+      .filter((l) => l != null)
+      .sort((a, b) => a.sortOrder - b.sortOrder)[0] ?? null;
+  const categoryForWatch = (w: Watch): ListCategory | null => {
+    if (selectedList) return listCategory;
+    const first = firstListOf(w);
+    return first ? categoryOf(first) : null;
+  };
+  const colorOf = (list: Watchlist | null) => (list?.color ? ListColors[list.color] : null);
 
   const sectionTitle =
     listId === ALL ? 'すべての銘柄' : listId === UNLISTED ? 'リスト未分類' : (lists.find((l) => l.id === listId)?.name ?? '');
@@ -109,20 +145,60 @@ export default function WatchScreen() {
           <Chips
             items={[
               { id: ALL, label: 'すべて' },
-              ...lists.map((l) => ({ id: l.id, label: l.name })),
+              ...lists.map((l) => ({ id: l.id, label: l.name, color: colorOf(l) })),
               ...(unlisted.length > 0 ? [{ id: UNLISTED, label: '未分類' }] : []),
             ]}
             selectedId={listId}
             onSelect={setSelected}
           />
+          {selectedList ? (
+            <View style={styles.category}>
+              <Text variant="caption" color="fgMuted">
+                カテゴリ
+              </Text>
+              <View style={styles.categoryChips}>
+                <Chips
+                  items={[
+                    ...ListCategories.map((c) => ({ id: c, label: CategoryLabel[c] })),
+                    { id: NO_CATEGORY, label: 'なし' },
+                  ]}
+                  selectedId={listCategory ?? NO_CATEGORY}
+                  onSelect={(id) =>
+                    updateWatchState((s) => setListCategory(s, selectedList.id, id === NO_CATEGORY ? null : (id as ListCategory)))
+                  }
+                />
+              </View>
+            </View>
+          ) : null}
           <ListSection
             title={sectionTitle}
-            meta={`${watches.length} 銘柄`}
+            trailing={
+              <Pressable
+                onPress={nextSort}
+                accessibilityRole="button"
+                accessibilityLabel={`並び順: ${WatchSortLabel[sort]}。押すと切り替わります`}
+                hitSlop={8}
+                style={({ pressed }) => [styles.sort, pressed && { opacity: PressedOpacity }]}>
+                <ArrowUpDown size={Size.iconSm} color={sort === 'default' ? colors.fgMuted : colors.fg} strokeWidth={1.5} />
+                <Text variant="caption" color={sort === 'default' ? 'fgMuted' : 'fg'}>
+                  {sort === 'default' ? `${watches.length} 銘柄` : WatchSortLabel[sort]}
+                </Text>
+              </Pressable>
+            }
             footer={market.error ? `株価を読み込めませんでした: ${market.error}` : isMockProvider() ? '株価はサンプルです。設定からログインすると実際の株価になります。' : undefined}>
             {watches.length === 0 ? <ListRow title="銘柄を追加" detail="＋" onPress={addToCurrent} /> : null}
             {watches.map((w) => {
               const snap = snapshots[w.id];
-              return snap ? <WatchRow key={w.id} snap={snap} loading={market.loading} /> : null;
+              return snap ? (
+                <WatchListRow
+                  key={w.id}
+                  snap={snap}
+                  category={categoryForWatch(w)}
+                  listColor={selectedList ? null : colorOf(firstListOf(w))}
+                  loading={market.loading}
+                  onPress={() => router.push({ pathname: '/watch/[id]', params: { id: w.id } })}
+                />
+              ) : null;
             })}
           </ListSection>
         </View>
@@ -131,24 +207,11 @@ export default function WatchScreen() {
   );
 }
 
-function WatchRow({ snap, loading }: { snap: WatchSnapshot; loading: boolean }) {
-  const { instrument, quote, next, watch, bars } = snap;
-  const open = () => router.push({ pathname: '/watch/[id]', params: { id: watch.id } });
-  if (!quote) return <ListRow title={instrument.name} detail={loading ? '読み込み中…' : '株価の取り込み待ち'} onPress={open} />;
-  return (
-    <InstrumentRow
-      instrument={instrument}
-      quote={quote}
-      series={bars.slice(-SparklineDays).map((b) => b.close)}
-      nextDip={next?.targetPrice ?? null}
-      nextDipStep={next?.step ?? null}
-      onPress={open}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   balance: { alignItems: 'center', paddingTop: Space.s4, gap: Space.s1 },
   balanceMeta: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
   lists: { gap: Space.s3 },
+  category: { flexDirection: 'row', alignItems: 'center', gap: Space.s3 },
+  categoryChips: { flex: 1, minWidth: 0 },
+  sort: { flexDirection: 'row', alignItems: 'center', gap: Space.s1, minHeight: 32 },
 });

@@ -11,6 +11,8 @@ const preset: ListPreset = {
   id: 'p',
   name: 'テスト',
   description: '',
+  category: 'dividend',
+  color: 'yellow',
   items: [
     { market: 'US', symbol: 'NVDA', name: 'NVIDIA' },
     { market: 'JP', symbol: '8058', name: '三菱商事' },
@@ -43,6 +45,7 @@ describe('applyPreset', () => {
     expect(watchesInList(r.state, r.listId).map((w) => w.instrumentId)).toEqual(['US:NVDA', 'JP:8058']);
     expect(r.added).toBe(2);
     expect(r.missing.map((m) => m.symbol)).toEqual(['ZZZZ']);
+    expect(r.state.watchlists[0]).toMatchObject({ category: 'dividend', color: 'yellow' });
   });
 
   it('同じ名前のリストがあればそこに足し、二度入れても重複しない', () => {
