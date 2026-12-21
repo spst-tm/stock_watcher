@@ -1,10 +1,15 @@
 /**
- * ログイン（メールに届く 6 桁の確認コード）。iPhone と Web で同じやり方。
+ * ログイン（パスワードなし）。メールに届くリンクを開くとログインする。
+ * - Web: リンクで Web 版に戻り、URL のトークンを supabase-js が読む（detectSessionInUrl）
+ * - iPhone: リンクでアプリ（Expo Go では exp://…/--/auth-callback）に戻り、ここでトークンを読む
+ * メールにコード（{{ .Token }}）を載せられる設定なら、コード入力でもログインできる。
  * ログインしたら株価を Supabase 実装に切り替え、ウォッチリストの同期を始める。
  */
 import type { Session } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
-import { AppState } from 'react-native';
+import Constants from 'expo-constants';
+import * as Linking from 'expo-linking';
+import { AppState, Platform } from 'react-native';
 
 import { getMarketDataProvider, setMarketDataProvider } from './market-data';
 import { MockMarketDataProvider } from './market-data/mock';
@@ -38,6 +43,14 @@ export function initAuth(): void {
   initialized = true;
   void supabase.auth.getSession().then(({ data }) => applySession(data.session));
   supabase.auth.onAuthStateChange((_event, next) => applySession(next));
+  // iPhone: メールのリンクでアプリが開いたら、URL のトークンでログインする
+  if (Platform.OS !== 'web') {
+    const handle = (url: string | null) => {
+      if (url) handleAuthRedirect(url).catch((e: unknown) => console.warn('ログインのリンクを読めませんでした', e));
+    };
+    void Linking.getInitialURL().then(handle);
+    Linking.addEventListener('url', ({ url }) => handle(url));
+  }
   // アプリに戻ってきたら、ほかの端末での変更を読み直す
   AppState.addEventListener('change', (s) => {
     if (s === 'active' && session) void refreshFromRemote().catch(() => undefined);
@@ -62,11 +75,43 @@ function client() {
   return supabase;
 }
 
-/** 確認コードをメールで送る（初めてのメールアドレスならアカウントを作る） */
+/** メールのリンクを開いたあとに戻ってくる URL */
+export function authRedirectUrl(): string {
+  if (Platform.OS === 'web') {
+    const baseUrl = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
+    return `${window.location.origin}${baseUrl}/settings`;
+  }
+  return Linking.createURL('auth-callback');
+}
+
+/** リンクの URL（#access_token=… か ?code=…）からログインする。ログインに使ったら true */
+export async function handleAuthRedirect(url: string): Promise<boolean> {
+  if (!supabase) return false;
+  const params = new URLSearchParams([url.split('#')[1] ?? '', url.split('?')[1]?.split('#')[0] ?? ''].join('&'));
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  const code = params.get('code');
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) throw new Error(error.message);
+    return true;
+  }
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw new Error(error.message);
+    return true;
+  }
+  return false;
+}
+
+/** ログイン用のメールを送る（初めてのメールアドレスならアカウントを作る） */
 export async function sendSignInCode(email: string): Promise<void> {
   const trimmed = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) throw new Error('メールアドレスの形を確認してください');
-  const { error } = await client().auth.signInWithOtp({ email: trimmed, options: { shouldCreateUser: true } });
+  const { error } = await client().auth.signInWithOtp({
+    email: trimmed,
+    options: { shouldCreateUser: true, emailRedirectTo: authRedirectUrl() },
+  });
   if (error) throw new Error(error.message);
 }
 

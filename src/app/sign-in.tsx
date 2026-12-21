@@ -1,11 +1,11 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ActionRow, FieldRow } from '@/components/form';
 import { ListSection } from '@/components/list';
 import { Text } from '@/components/text';
-import { sendSignInCode, verifySignInCode } from '@/lib/auth';
+import { sendSignInCode, useSession, verifySignInCode } from '@/lib/auth';
 import { showMessage } from '@/lib/dialog';
 import { Layout, Space, useTheme } from '@/theme';
 
@@ -16,6 +16,12 @@ export default function SignInScreen() {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const session = useSession();
+
+  // メールのリンクでログインできたら閉じる
+  useEffect(() => {
+    if (session && router.canGoBack()) router.back();
+  }, [session]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -45,10 +51,10 @@ export default function SignInScreen() {
       <Stack.Screen options={{ title: 'ログイン' }} />
       <View style={styles.inner}>
         <Text variant="bodySm" color="fgMuted">
-          ログインすると、iPhone と Web で同じウォッチリストを見たり編集したりできます。パスワードは要りません。
+          ログインすると、iPhone と Web で同じウォッチリストを見たり編集したりできます。パスワードは要りません。メールに届くリンクを、この{Platform.OS === 'web' ? 'ブラウザ' : 'iPhone'}で開くとログインします。
         </Text>
 
-        <ListSection title="メールアドレス" footer={sent ? `${email.trim()} にコードを送りました。届かないときは迷惑メールも見てください。` : undefined}>
+        <ListSection title="メールアドレス" footer={sent ? `${email.trim()} にログイン用のメールを送りました。メールの「Sign in」を開いてください。届かないときは迷惑メールも見てください。` : undefined}>
           <FieldRow
             label="メール"
             value={email}
@@ -64,11 +70,11 @@ export default function SignInScreen() {
             placeholder="you@example.com"
             autoFocus
           />
-          <ActionRow title={sent ? 'コードを送りなおす' : '確認コードを送る'} onPress={send} disabled={busy || !email.trim()} />
+          <ActionRow title={sent ? 'メールを送りなおす' : 'ログイン用のメールを送る'} onPress={send} disabled={busy || !email.trim()} />
         </ListSection>
 
         {sent ? (
-          <ListSection title="確認コード" footer="メールに書かれた数字を入れてください。">
+          <ListSection title="コードでログイン" footer="メールに数字のコードが書かれている場合は、ここに入れてもログインできます。">
             <FieldRow
               label="コード"
               value={code}
