@@ -1,25 +1,26 @@
 import { StyleSheet, View } from 'react-native';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 
+import { Icon, type IconSource } from '@/components/icon';
 import { Text } from '@/components/text';
-import { Radius, Spacing, useTheme } from '@/theme';
+import { Radius, Size, Space, useTheme } from '@/theme';
 
-type EmptyStateProps = {
-  symbol: SymbolViewProps['name'];
+type EmptyStateProps = IconSource & {
   title: string;
   message: string;
 };
 
-/** データがまだないときの表示（iOS の ContentUnavailableView に相当） */
-export function EmptyState({ symbol, title, message }: EmptyStateProps) {
+/** データがまだないときの表示（SPICA .sp-empty） */
+export function EmptyState({ title, message, ...icon }: EmptyStateProps) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.root, { backgroundColor: colors.bgElevated }]}>
-      <SymbolView name={symbol} size={40} tintColor={colors.fgSubtle} />
-      <Text variant="title3" style={styles.center}>
+    <View style={styles.root}>
+      <View style={[styles.art, { backgroundColor: colors.fillSubtle }]}>
+        <Icon {...(icon as IconSource)} size={Size.iconLg} color={colors.fgMuted} />
+      </View>
+      <Text variant="heading" style={styles.center}>
         {title}
       </Text>
-      <Text variant="subheadline" color="fgMuted" style={styles.center}>
+      <Text variant="bodySm" color="fgMuted" style={[styles.center, styles.body]}>
         {message}
       </Text>
     </View>
@@ -27,12 +28,8 @@ export function EmptyState({ symbol, title, message }: EmptyStateProps) {
 }
 
 const styles = StyleSheet.create({
-  root: {
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.huge,
-    paddingHorizontal: Spacing.xxl,
-    borderRadius: Radius.lg,
-  },
+  root: { alignItems: 'center', gap: Space.s3, paddingVertical: Space.s12, paddingHorizontal: Space.s6 },
+  art: { width: 64, height: 64, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
+  body: { maxWidth: 320 },
 });

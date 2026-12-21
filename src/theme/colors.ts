@@ -1,95 +1,96 @@
 /**
- * カラートークン
+ * カラートークン — SPICA（https://github.com/spst-tm/design-system）が正。
  *
- * 見た目の参考: Robinhood / Coinbase（ダーク基調、ほぼ黒の背景、鮮やかなシグナル色）。
- * 構造の参考: Coinbase Design System（fg / bg / line の役割別トークン、背景は段階的に明るくして重なりを表す）。
- * 振る舞いの土台: Apple HIG（ライト / ダーク、コントラスト、システムフォント）。
+ * 値はすべて @spst-tm/spica の tokens から読む。ここで hex を書かない。
+ * SPICA の意味トークン（kebab-case）を camelCase にしたものと、
+ * このアプリ固有の「意味の別名」（上昇・下落・押し目）を持つ。
  *
- * 方針: 色は「意味」にだけ使う。
- *   - 有彩色は シグナル色（上昇・下落・押し目到達・押し目接近）と、操作色（accent）だけ。
- *   - 背景・文字・区切り線はグレースケール。数字を主役にする。
- *   - 既定はダーク（DefaultScheme）。ライトも同じトークン名で用意してある。
+ * SPICA のルール（docs/foundations/color.md）:
+ * - アプリはダーク専用。
+ * - UI は白黒とスピカブルー 1 色で静かに。primary の塗りは 1 画面に 1 つ。
+ * - 文字のグレーは fg → fgMuted の 2 段まで。
+ * - 線と面は半透明（line / fillSubtle / fillStrong）。
+ * - Spica Glow は AI と達成の瞬間だけ。表現色（spark-*）は UI の状態に使わない。
  */
+import { tokens } from '@spst-tm/spica';
 
-const dark = {
-  // 背景（重なるほど明るくなる）
-  bg: '#0A0B0D', // 画面
-  bgElevated: '#141519', // カード・リスト
-  bgElevated2: '#1E2025', // カードの中のボタン・検索欄・タブバー
-  bgElevated3: '#2A2D33', // 押下中・選択中
-  bgOverlay: 'rgba(0, 0, 0, 0.6)',
+type Kebab = keyof (typeof tokens.color)['dark'];
+type CamelCase<S extends string> = S extends `${infer H}-${infer T}` ? `${H}${Capitalize<CamelCase<T>>}` : S;
+type SpicaColors = { [K in Kebab as CamelCase<K>]: string };
 
-  // 文字
-  fg: '#FFFFFF',
-  fgMuted: '#8A919E', // 補足（コード・株数・日付）
-  fgSubtle: '#5B616E', // さらに弱い補足・未設定
-  fgOnColor: '#0A0B0D', // シグナル色・accent の塗りの上に置く文字
+function camel(theme: 'light' | 'dark'): SpicaColors {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(tokens.color[theme])) {
+    out[k.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())] = v;
+  }
+  return out as SpicaColors;
+}
 
-  // 線
-  line: 'rgba(138, 145, 158, 0.16)',
-  lineHeavy: 'rgba(138, 145, 158, 0.4)',
+function build(theme: 'light' | 'dark') {
+  const c = camel(theme);
+  const p = tokens.palette[theme];
+  return {
+    ...c,
 
-  // 操作色（ボタン・リンク・選択中のタブ）
-  accent: '#2BD9FE',
-  accentWash: 'rgba(43, 217, 254, 0.14)',
+    // --- このアプリの意味の別名（値は SPICA の意味トークン） ---
+    /** 上昇 */
+    gain: c.success,
+    gainWash: c.successWash,
+    /** 下落 */
+    loss: c.danger,
+    lossWash: c.dangerWash,
+    /** 押し目に到達（買い場）。いちばん大事な知らせなので主役の色 */
+    dipReached: c.primary,
+    dipReachedWash: c.primaryWash,
+    /** 押し目に接近（3% 以内） */
+    dipNear: c.warning,
+    dipNearWash: c.warningWash,
+    /** 変化なし・データなし */
+    neutral: c.fgMuted,
 
-  // シグナル色（意味を持つ色。これ以外の用途に使わない）
-  gain: '#00D26A', // 上昇
-  gainWash: 'rgba(0, 210, 106, 0.14)',
-  loss: '#FF5A1F', // 下落
-  lossWash: 'rgba(255, 90, 31, 0.14)',
-  dipReached: '#B48CFF', // 押し目に到達（買い場）
-  dipReachedWash: 'rgba(180, 140, 255, 0.16)',
-  dipNear: '#FFC53D', // 押し目に接近
-  dipNearWash: 'rgba(255, 197, 61, 0.14)',
-  neutral: '#8A919E', // 変化なし・データなし
-} as const;
+    // --- 旧名（PR #7 初版の名前）。新しいコードでは右側の SPICA 名を使う ---
+    /** @deprecated bg100 */
+    bg: c.bg100,
+    /** @deprecated surface */
+    bgElevated: c.surface,
+    /** @deprecated 不透明な面が要るとき（タブバーの代替など）。基本は fillSubtle / fillStrong */
+    bgElevated2: p['gray-4'],
+    /** @deprecated 押下・選択中。基本は fillStrong */
+    bgElevated3: p['gray-6'],
+    /** @deprecated scrim */
+    bgOverlay: c.scrim,
+    /** @deprecated SPICA は文字のグレーを 2 段まで。fgMuted を使う */
+    fgSubtle: c.fgMuted,
+    /** @deprecated onPrimary */
+    fgOnColor: c.onPrimary,
+    /** @deprecated lineStrong */
+    lineHeavy: c.lineStrong,
+    /** @deprecated primary */
+    accent: c.primary,
+    /** @deprecated primaryWash */
+    accentWash: c.primaryWash,
+  };
+}
 
-const light: { [K in keyof typeof dark]: string } = {
-  bg: '#FFFFFF',
-  bgElevated: '#F7F8F9',
-  bgElevated2: '#EEF0F3',
-  bgElevated3: '#DEE1E7',
-  bgOverlay: 'rgba(10, 11, 13, 0.33)',
-
-  fg: '#0A0B0D',
-  fgMuted: '#5B616E',
-  fgSubtle: '#9AA0AB',
-  fgOnColor: '#FFFFFF',
-
-  line: 'rgba(91, 97, 110, 0.16)',
-  lineHeavy: 'rgba(91, 97, 110, 0.4)',
-
-  accent: '#0067C7',
-  accentWash: 'rgba(0, 103, 199, 0.1)',
-
-  gain: '#00A651',
-  gainWash: 'rgba(0, 166, 81, 0.1)',
-  loss: '#E5450F',
-  lossWash: 'rgba(229, 69, 15, 0.1)',
-  dipReached: '#7A4DE0',
-  dipReachedWash: 'rgba(122, 77, 224, 0.1)',
-  dipNear: '#B57A00',
-  dipNearWash: 'rgba(181, 122, 0, 0.12)',
-  neutral: '#5B616E',
-};
-
-export const Colors = { light, dark } as const;
+export const Colors = { light: build('light'), dark: build('dark') } as const;
 
 export type ColorScheme = keyof typeof Colors;
-export type ColorToken = keyof typeof dark;
-export type Palette = { [K in ColorToken]: string };
+export type Palette = ReturnType<typeof build>;
+export type ColorToken = keyof Palette;
 
-/**
- * 既定の外観。参考 UI（Robinhood / Coinbase）に合わせてダーク固定で始める。
- * 'system' にすると OS の設定（ライト / ダーク）に従う。
- */
+/** Spica Glow の 3 色（AI と達成の瞬間だけ） */
+export const GlowColors = {
+  dark: [tokens.color.dark['glow-1'], tokens.color.dark['glow-2'], tokens.color.dark['glow-3']],
+  light: [tokens.color.light['glow-1'], tokens.color.light['glow-2'], tokens.color.light['glow-3']],
+} as const;
+
+/** SPICA: iOS / Web アプリはダーク専用 */
 export const DefaultAppearance: 'dark' | 'light' | 'system' = 'dark';
 
 /**
  * 値動きの色の慣習。
- * - 'greenUp': 上昇=緑 / 下落=赤橙（米国式。Robinhood / Coinbase と同じ。既定）
- * - 'redUp'  : 上昇=赤橙 / 下落=緑（日本の一部の証券アプリの慣習）
+ * - 'greenUp': 上昇=success（緑） / 下落=danger（赤）。既定
+ * - 'redUp'  : 上昇=赤 / 下落=緑（日本の一部の証券アプリの慣習）
  */
 export type PriceColorConvention = 'greenUp' | 'redUp';
 
@@ -100,7 +101,7 @@ export function priceChangeSignal(
   change: number,
   convention: PriceColorConvention = 'greenUp',
 ): Signal {
-  if (change === 0 || Number.isNaN(change)) return { color: palette.neutral, wash: palette.bgElevated2 };
+  if (change === 0 || Number.isNaN(change)) return { color: palette.fgMuted, wash: palette.fillSubtle };
   const gain = { color: palette.gain, wash: palette.gainWash };
   const loss = { color: palette.loss, wash: palette.lossWash };
   const up = change > 0;

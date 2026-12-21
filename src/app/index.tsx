@@ -1,3 +1,4 @@
+import { ArrowDownToLine, Bell, Clock, Layers, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,11 +11,11 @@ import { Screen } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
 import { Text } from '@/components/text';
 import { sampleWatchlists } from '@/data/sample';
-import { Spacing, useTheme } from '@/theme';
+import { Space, useTheme } from '@/theme';
 
 const ALL = 'all';
 
-/** ウォッチ（ホーム）: 買い場の近い銘柄の数 → 操作 → 検索 → リストの切り替え → 銘柄 */
+/** ウォッチ（ホーム）。SPICA のウォレット画面と同じ組み方: 大きな数字 → 操作 → 切り替え → グループ化した一覧 */
 export default function WatchScreen() {
   const { colors } = useTheme();
   const [listId, setListId] = useState(ALL);
@@ -28,44 +29,37 @@ export default function WatchScreen() {
   return (
     <Screen
       title="ウォッチ"
-      actions={
-        <>
-          <IconButton label="履歴" symbol={{ ios: 'clock', android: 'history', web: 'history' }} />
-          <IconButton label="通知" symbol={{ ios: 'bell', android: 'notifications', web: 'notifications' }} />
-        </>
-      }>
-      {/* いちばん大きな数字 = 今、買い場の近くにある銘柄の数 */}
-      <View style={styles.hero} accessible>
-        <Text variant="subheadline" color="fgMuted">
+      leading={<IconButton label="履歴" icon={Clock} />}
+      actions={<IconButton label="通知" icon={Bell} />}>
+      {/* .sp-balance: いちばん大事な数字を大きく */}
+      <View style={styles.balance} accessible>
+        <Text variant="caption" color="fgMuted" style={styles.balanceLabel}>
           買い場の近くにある銘柄
         </Text>
         <Text variant="priceHero">{reached + near}</Text>
-        <View style={styles.heroMeta}>
-          <Text variant="subheadline" style={{ color: colors.dipReached, fontWeight: '600' }}>
+        <View style={styles.balanceMeta}>
+          <Text variant="change" style={{ color: colors.dipReached }}>
             到達 {reached}
           </Text>
-          <Text variant="subheadline" color="fgSubtle">
+          <Text variant="change" color="fgMuted">
             ・
           </Text>
-          <Text variant="subheadline" style={{ color: colors.dipNear, fontWeight: '600' }}>
+          <Text variant="change" style={{ color: colors.dipNear }}>
             接近 {near}
-          </Text>
-          <Text variant="subheadline" color="fgMuted">
-            （サンプル）
           </Text>
         </View>
       </View>
 
       <QuickActions
         actions={[
-          { id: 'add', label: '銘柄を追加', symbol: { ios: 'plus', android: 'add', web: 'add' } },
-          { id: 'dip', label: '押し目', symbol: { ios: 'arrow.down.to.line', android: 'vertical_align_bottom', web: 'vertical_align_bottom' } },
-          { id: 'list', label: 'リスト', symbol: { ios: 'rectangle.stack', android: 'stacks', web: 'stacks' } },
-          { id: 'alert', label: 'アラート', symbol: { ios: 'bell.badge', android: 'notification_add', web: 'notification_add' } },
+          { id: 'add', label: '銘柄を追加', icon: Plus, primary: true },
+          { id: 'dip', label: '押し目', icon: ArrowDownToLine },
+          { id: 'list', label: 'リスト', icon: Layers },
+          { id: 'alert', label: 'アラート', icon: Bell },
         ]}
       />
 
-      <SearchField placeholder="銘柄名・コードで検索" />
+      <SearchField placeholder="銘柄名・コードでさがす" />
 
       <View style={styles.lists}>
         <Chips
@@ -73,7 +67,7 @@ export default function WatchScreen() {
           selectedId={listId}
           onSelect={setListId}
         />
-        <ListSection title="銘柄">
+        <ListSection title="銘柄" meta={`${items.length} 銘柄・サンプル`}>
           {items.map((item) => (
             <InstrumentRow key={item.instrument.id} {...item} />
           ))}
@@ -84,7 +78,8 @@ export default function WatchScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: Spacing.lg, gap: Spacing.xxs },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  lists: { gap: Spacing.md },
+  balance: { alignItems: 'center', paddingTop: Space.s4, gap: Space.s1 },
+  balanceLabel: { fontSize: 13 },
+  balanceMeta: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
+  lists: { gap: Space.s3 },
 });

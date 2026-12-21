@@ -2,12 +2,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChangeText } from '@/components/change-text';
 import { InstrumentAvatar } from '@/components/instrument-avatar';
-import { PricePill } from '@/components/price-pill';
 import { Sparkline } from '@/components/sparkline';
 import { Text } from '@/components/text';
 import { formatPrice } from '@/lib/format';
 import type { Instrument, Quote } from '@/lib/types';
-import { Layout, PressedOpacity, Spacing, useTheme } from '@/theme';
+import { Space, useTheme } from '@/theme';
 
 /** 押し目まで何%以内なら「接近」とみなすか */
 export const DipNearThreshold = 0.03;
@@ -33,15 +32,15 @@ type InstrumentRowProps = {
 };
 
 /**
- * ウォッチの銘柄行。
- * [アイコン] 銘柄名 / 押し目の状態   [スパークライン]   [価格ピル / 前日比]
+ * ウォッチの銘柄行（SPICA ウォレット画面の行と同じ組み方）。
+ * [アイコン] 銘柄名 / 押し目の状態   [スパークライン]   価格 / 前日比
  */
 export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep, onPress }: InstrumentRowProps) {
   const { colors } = useTheme();
   const status = dipStatus(quote.price, nextDip);
 
   let dipLabel = '押し目 未設定';
-  let dipColor = colors.fgSubtle;
+  let dipColor = colors.fgMuted;
   let ring: string | null = null;
   if (nextDip != null) {
     const distance = (quote.price / nextDip - 1) * 100;
@@ -50,8 +49,7 @@ export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep,
       dipColor = ring = colors.dipReached;
     } else {
       dipLabel = `${nextDipStep}段目まで ${distance.toFixed(1)}%`;
-      dipColor = status === 'near' ? colors.dipNear : colors.fgMuted;
-      ring = status === 'near' ? colors.dipNear : null;
+      if (status === 'near') dipColor = ring = colors.dipNear;
     }
   }
 
@@ -59,24 +57,26 @@ export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep,
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.row, pressed && { opacity: PressedOpacity }]}>
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.fillSubtle }]}>
       <InstrumentAvatar instrument={instrument} ringColor={ring} />
       <View style={styles.left}>
-        <Text variant="headline" numberOfLines={1}>
+        <Text variant="label" numberOfLines={1}>
           {instrument.name}
         </Text>
         <Text
-          variant="footnote"
+          variant="caption"
           tabular
           numberOfLines={1}
-          style={{ color: dipColor, fontWeight: ring ? '600' : '400' }}
+          style={{ color: dipColor, fontWeight: ring ? '700' : '400' }}
           accessibilityLabel={nextDip != null ? `${dipLabel}（押し目 ${formatPrice(nextDip, instrument.currency)}）` : dipLabel}>
           {dipLabel}
         </Text>
       </View>
       <Sparkline values={series} />
       <View style={styles.right}>
-        <PricePill price={quote.price} currency={instrument.currency} changeRate={quote.changeRate} />
+        <Text variant="priceRow" style={styles.price}>
+          {formatPrice(quote.price, instrument.currency)}
+        </Text>
         <ChangeText rate={quote.changeRate} />
       </View>
     </Pressable>
@@ -85,12 +85,14 @@ export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep,
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: Layout.instrumentRowHeight,
-    paddingVertical: Spacing.md,
+    minHeight: 68,
+    paddingHorizontal: Space.s4,
+    paddingVertical: Space.s3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Space.s3,
   },
-  left: { flex: 1, gap: Spacing.xxs },
-  right: { alignItems: 'flex-end', gap: Spacing.xs },
+  left: { flex: 1 },
+  right: { alignItems: 'flex-end', minWidth: 84 },
+  price: { fontSize: 14, lineHeight: 20 },
 });

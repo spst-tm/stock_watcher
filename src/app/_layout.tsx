@@ -22,9 +22,9 @@ export default function RootLayout() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.accent,
-      background: colors.bg,
-      card: colors.bgElevated,
+      primary: colors.primary,
+      background: colors.bg100,
+      card: colors.surface,
       text: colors.fg,
       border: colors.line,
     },

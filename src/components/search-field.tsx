@@ -1,10 +1,10 @@
-import { SymbolView } from 'expo-symbols';
+import { Search } from 'lucide-react-native';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Layout, PressedOpacity, Radius, Spacing, useTheme } from '@/theme';
+import { Radius, Size, Space, useTheme } from '@/theme';
 
-/** 丸い検索欄（押すと検索画面を開く想定。今は見た目だけ） */
+/** 検索欄（SPICA .sp-search: 高さ 40、surface、line-strong の枠、radius-md）。押すと検索画面を開く想定 */
 export function SearchField({ placeholder, onPress }: { placeholder: string; onPress?: () => void }) {
   const { colors } = useTheme();
   return (
@@ -14,15 +14,10 @@ export function SearchField({ placeholder, onPress }: { placeholder: string; onP
       accessibilityLabel={placeholder}
       style={({ pressed }) => [
         styles.field,
-        { backgroundColor: colors.bgElevated, borderColor: colors.line },
-        pressed && { opacity: PressedOpacity },
+        { backgroundColor: colors.surface, borderColor: pressed ? colors.fgMuted : colors.lineStrong },
       ]}>
-      <SymbolView
-        name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-        size={20}
-        tintColor={colors.fgMuted}
-      />
-      <Text variant="body" color="fgMuted">
+      <Search size={Size.iconSm} color={colors.fgMuted} strokeWidth={1.5} />
+      <Text variant="bodySm" color="fgMuted">
         {placeholder}
       </Text>
     </Pressable>
@@ -31,12 +26,12 @@ export function SearchField({ placeholder, onPress }: { placeholder: string; onP
 
 const styles = StyleSheet.create({
   field: {
-    minHeight: Layout.minTouchTarget + 4,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.pill,
+    height: Size.targetMin,
+    paddingHorizontal: Space.s3,
+    borderRadius: Radius.md,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    gap: Space.s2,
   },
 });

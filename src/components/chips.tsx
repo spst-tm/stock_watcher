@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Layout, PressedOpacity, Radius, Spacing, useTheme } from '@/theme';
+import { Radius, Space, useTheme } from '@/theme';
 
 type Chip = { id: string; label: string };
 
@@ -11,7 +11,7 @@ type ChipsProps = {
   onSelect: (id: string) => void;
 };
 
-/** 横に並ぶ選択チップ（リストの切り替え・期間 1D/1W/1M など） */
+/** SPICA .sp-chips / .sp-chip: 高さ 32、fill-subtle、選んだものは inverse（白地に黒文字） */
 export function Chips({ items, selectedId, onSelect }: ChipsProps) {
   const { colors } = useTheme();
   return (
@@ -24,12 +24,13 @@ export function Chips({ items, selectedId, onSelect }: ChipsProps) {
             onPress={() => onSelect(item.id)}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            hitSlop={6}
             style={({ pressed }) => [
               styles.chip,
-              { backgroundColor: selected ? colors.fg : colors.bgElevated2 },
-              pressed && { opacity: PressedOpacity },
+              { backgroundColor: selected ? colors.inverse : pressed ? colors.fillStrong : colors.fillSubtle },
+              pressed && { transform: [{ scale: 0.96 }] },
             ]}>
-            <Text variant="subheadline" style={{ color: selected ? colors.bg : colors.fg, fontWeight: '600' }}>
+            <Text variant="label" style={[styles.label, { color: selected ? colors.onInverse : colors.fg }]}>
               {item.label}
             </Text>
           </Pressable>
@@ -40,11 +41,12 @@ export function Chips({ items, selectedId, onSelect }: ChipsProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { gap: Spacing.sm },
+  row: { gap: Space.s2 },
   chip: {
-    minHeight: Layout.minTouchTarget - 8,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.pill,
+    height: 32,
+    paddingHorizontal: Space.s3,
+    borderRadius: Radius.full,
     justifyContent: 'center',
   },
+  label: { fontSize: 13, lineHeight: 20 },
 });

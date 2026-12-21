@@ -1,3 +1,5 @@
+import { BellRing } from 'lucide-react-native';
+
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 
@@ -5,9 +7,9 @@ export default function AlertsScreen() {
   return (
     <Screen title="アラート">
       <EmptyState
-        symbol={{ ios: 'bell.badge', android: 'notifications', web: 'notifications' }}
+        icon={BellRing}
         title="アラートはまだありません"
-        message="押し目に到達・接近した銘柄や、急落した銘柄がここに並びます。"
+        message="押し目に届いた銘柄や、急に下がった銘柄がここに並びます。"
       />
     </Screen>
   );

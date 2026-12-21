@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import {
   TabList,
   TabSlot,
@@ -8,12 +7,17 @@ import {
   type TabTriggerSlotProps,
 } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { tokens } from '@spst-tm/spica';
 
+import { Text } from '@/components/text';
 import { Tabs } from '@/components/tabs-config';
-import { Layout, Radius, Spacing, useTheme } from '@/theme';
+import { Layout, Space, useTheme } from '@/theme';
 
-/** Web: 画面下に浮いている丸いタブバー（Coinbase 風。iOS 26 の Liquid Glass タブバーとも形をそろえる） */
+// SPICA の tokens.d.ts に effect（ガラスのぼかし）の型がまだないので、ここで補う
+const effect = (tokens as unknown as { effect: Record<'glass-blur' | 'glass-blur-strong', string> }).effect;
+
+/** Web: SPICA の .sp-tabbar（画面下のガラスのタブバー。アイコン＋ラベル、選択中は primary） */
 export default function AppTabs() {
   return (
     <RouterTabs style={{ flex: 1 }}>
@@ -22,7 +26,7 @@ export default function AppTabs() {
         <TabBar>
           {Tabs.map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton label={tab.label} icon={tab.material} />
+              <TabButton tab={tab} />
             </TabTrigger>
           ))}
         </TabBar>
@@ -33,56 +37,58 @@ export default function AppTabs() {
 
 /** タブバーの外枠。TabTrigger はこのコンポーネントの直下に置く（expo-router/ui がそこから画面を見つける） */
 function TabBar({ children, ...props }: TabListProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  // ガラス: 半透明の面＋背景のぼかし＋上辺の光（RN Web は CSS の backdrop-filter をそのまま渡せる）
+  const glass = {
+    backgroundColor: colors.glass,
+    backdropFilter: effect['glass-blur'],
+    WebkitBackdropFilter: effect['glass-blur'],
+    boxShadow: `inset 0 1px 0 ${tokens.color[scheme]['glass-edge']}, 0 -1px 0 ${tokens.color[scheme]['glass-line']}`,
+  } as unknown as ViewStyle;
   return (
-    <View {...props} style={styles.dock} pointerEvents="box-none">
-      <View style={[styles.bar, { backgroundColor: colors.bgElevated2, borderColor: colors.line }]}>
-        {children}
-      </View>
+    <View {...props} style={StyleSheet.flatten([styles.bar, glass])}>
+      <View style={styles.inner}>{children}</View>
     </View>
   );
 }
 
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref' | 'children'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'> & {
-    label: string;
-    icon: (typeof Tabs)[number]['material'];
-  };
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & { tab: (typeof Tabs)[number] };
 
-function TabButton({ label, icon, isFocused, ...props }: TabButtonProps) {
+function TabButton({ tab, isFocused, ...props }: TabButtonProps) {
   const { colors } = useTheme();
+  const color = isFocused ? colors.primary : colors.fgMuted;
+  const TabIcon = tab.icon;
   return (
     <Pressable
       {...props}
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={tab.label}
       accessibilityState={{ selected: isFocused }}
-      style={[styles.button, isFocused && { backgroundColor: colors.bgElevated3 }]}>
-      <SymbolView name={{ ios: 'circle', web: icon }} size={26} tintColor={isFocused ? colors.accent : colors.fg} />
+      style={styles.button}>
+      <TabIcon size={26} color={color} strokeWidth={1.5} />
+      <Text variant="caption" style={[styles.label, { color }]}>
+        {tab.label}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  dock: {
+  bar: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: Spacing.lg,
-    alignItems: 'center',
+    bottom: 0,
+    paddingTop: Space.s2,
+    paddingBottom: Space.s3,
   },
-  bar: {
-    height: Layout.tabBarHeight,
-    padding: Spacing.xs + 2,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
+  inner: {
+    width: '100%',
+    maxWidth: Layout.maxContentWidth,
+    alignSelf: 'center',
     flexDirection: 'row',
-    gap: Spacing.xs,
   },
-  button: {
-    width: Layout.tabBarHeight + 4,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  button: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: Space.s1, minHeight: Layout.minTouchTarget },
+  label: { fontSize: 10, lineHeight: 12, fontWeight: '700' },
 });
