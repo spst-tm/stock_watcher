@@ -5,6 +5,7 @@
  * 通貨・率の整形はアプリと同じ見た目にするため、ここで文字列にしてから渡す。
  * 形を変えたら `WidgetSnapshotVersion` を上げ、targets/widget/Snapshot.swift もそろえる。
  */
+import { dipStepName } from '../dips';
 import { formatChangeRate, formatPrice } from '../format';
 import type { Instrument, Market, Quote } from '../types';
 
@@ -29,7 +30,7 @@ export type WidgetItem = {
   /** 前日比の向き（色に使う） */
   direction: 'up' | 'down' | 'flat';
   status: WidgetDipStatus;
-  /** 例: 「2段目 ¥2,500」。押し目を決めていなければ null */
+  /** 例: 「Depth Lv.2 ¥2,500」。押し目を決めていなければ null */
   nextDip: string | null;
   /** 例: 「あと 2.40%」「到達」。押し目を決めていなければ null */
   distance: string | null;
@@ -87,7 +88,7 @@ export function buildWidgetSnapshot(
         change: formatChangeRate(quote.changeRate),
         direction: quote.changeRate > 0 ? 'up' : quote.changeRate < 0 ? 'down' : 'flat',
         status,
-        nextDip: next && target != null ? `${next.step}段目 ${formatPrice(target, instrument.currency)}` : null,
+        nextDip: next && target != null ? `${dipStepName(next.step)} ${formatPrice(target, instrument.currency)}` : null,
         distance:
           distance == null ? null : distance <= 0 ? '到達' : `あと ${formatChangeRate(distance, { signed: false })}`,
       };

@@ -2,7 +2,7 @@
  * 段階的な押し目の計算（画面とアラート判定ジョブの両方で使う。React に依存しない）。
  */
 import type { DailyBar } from './market-data/types';
-import type { DipKind, DipLevel, DipStatus } from './types';
+import type { BaseRef, DipKind, DipLevel, DipStatus } from './types';
 
 /** 押し目の価格を決めるための材料 */
 export type DipContext = {
@@ -42,6 +42,30 @@ export function recentHigh(bars: DailyBar[], days = 250): number | null {
     if (high == null || h > high) high = h;
   }
   return high;
+}
+
+/** 押し目の段の呼び名（深さのレベル。1段目 = Depth Lv.1） */
+export function dipStepName(step: number | null): string {
+  return step == null ? '押し目' : `Depth Lv.${step}`;
+}
+
+/** 押し目の基準の名前 */
+export const BaseRefLabel: Record<BaseRef, string> = {
+  high_1y: '1年高値',
+  high_6m: '半年高値',
+  high_3y: '3年高値',
+  sma_200: '200日移動平均',
+};
+
+export const BaseRefs: BaseRef[] = ['high_1y', 'high_6m', 'high_3y', 'sma_200'];
+
+/** 基準を出すのに使う営業日数（1年 ≒ 250 日） */
+export const BaseRefDays: Record<BaseRef, number> = { high_1y: 250, high_6m: 125, high_3y: 750, sma_200: 200 };
+
+/** 日足から基準価格を出す（高値は持っている日足の範囲で。200日移動平均は200本そろわなければ null） */
+export function referencePrice(ref: BaseRef, bars: DailyBar[]): number | null {
+  if (ref === 'sma_200') return simpleMovingAverage(bars, BaseRefDays.sma_200);
+  return recentHigh(bars, BaseRefDays[ref]);
 }
 
 /** 単純移動平均（最後の n 本の終値） */

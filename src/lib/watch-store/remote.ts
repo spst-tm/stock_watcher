@@ -18,6 +18,7 @@ type WatchRow = {
   note: string | null;
   priority: Watch['priority'];
   base_price: number | string | null;
+  base_ref: NonNullable<Watch['baseRef']>;
   created_at: string;
 };
 type EntryRow = { watchlist_id: string; watch_id: string; sort_order: number };
@@ -43,6 +44,7 @@ const toWatchRow = (w: Watch): WatchRow => ({
   note: w.note,
   priority: w.priority,
   base_price: w.basePrice,
+  base_ref: w.baseRef ?? 'high_1y',
   created_at: w.createdAt,
 });
 const toEntryRow = (e: WatchlistEntry): EntryRow => ({ watchlist_id: e.watchlistId, watch_id: e.watchId, sort_order: e.sortOrder });
@@ -140,7 +142,7 @@ export async function pushOps(client: SupabaseClient, ops: SyncOps): Promise<voi
 export async function fetchRemoteState(client: SupabaseClient): Promise<WatchState> {
   const [lists, watches, entries, dips] = await Promise.all([
     client.from('watchlists').select('id, name, sort_order, category, color').order('sort_order'),
-    client.from('watches').select('id, instrument_id, note, priority, base_price, created_at, instrument:instruments(id, market, symbol, name, currency)'),
+    client.from('watches').select('id, instrument_id, note, priority, base_price, base_ref, created_at, instrument:instruments(id, market, symbol, name, currency)'),
     client.from('watchlist_entries').select('watchlist_id, watch_id, sort_order'),
     client.from('dip_levels').select('id, watch_id, step, kind, value, shares, status, bought_price, reached_at'),
   ]);
@@ -154,6 +156,7 @@ export async function fetchRemoteState(client: SupabaseClient): Promise<WatchSta
       note: r.note,
       priority: r.priority,
       basePrice: num(r.base_price),
+      baseRef: r.base_ref ?? 'high_1y',
       createdAt: r.created_at,
     };
   }

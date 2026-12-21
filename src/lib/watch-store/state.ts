@@ -179,6 +179,7 @@ export function addWatch(
       note: null,
       priority: 'medium',
       basePrice: null,
+      baseRef: 'high_1y',
       createdAt: (opts.now ?? new Date()).toISOString(),
     };
     next = { ...next, watches: { ...next.watches, [watchId]: watch } };
@@ -235,7 +236,7 @@ export function moveEntry(state: WatchState, listId: string, watchId: string, of
   };
 }
 
-export type WatchPatch = Partial<Pick<Watch, 'note' | 'priority' | 'basePrice'>>;
+export type WatchPatch = Partial<Pick<Watch, 'note' | 'priority' | 'basePrice' | 'baseRef'>>;
 
 export function updateWatch(state: WatchState, watchId: string, patch: WatchPatch): WatchState {
   const watch = state.watches[watchId];

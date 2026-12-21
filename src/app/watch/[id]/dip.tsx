@@ -7,7 +7,7 @@ import { ListRow, ListSection } from '@/components/list';
 import { Text } from '@/components/text';
 import { buildSnapshot, useMarketData } from '@/hooks/use-market-data';
 import { confirmDestructive, runOrShowError } from '@/lib/dialog';
-import { dipTargetPrice, distanceToTarget } from '@/lib/dips';
+import { BaseRefLabel, dipStepName, dipTargetPrice, distanceToTarget } from '@/lib/dips';
 import { formatPrice } from '@/lib/format';
 import type { DipStoredStatus } from '@/lib/types';
 import {
@@ -39,7 +39,9 @@ export default function DipEditScreen() {
   const instrument = watch ? state.instruments[watch.instrumentId] : undefined;
   const level = levelId ? state.dipLevels.find((d) => d.id === levelId) : undefined;
   const instruments = useMemo(() => (instrument ? [instrument] : []), [instrument]);
-  const market = useMarketData(instruments);
+  // 1銘柄だけなので、どの基準でも計算できるよう3年分を読む
+  const longHistory = useMemo(() => new Set(instruments.map((i) => i.id)), [instruments]);
+  const market = useMarketData(instruments, longHistory);
 
   const step = level?.step ?? (watch ? dipLevelsOfWatch(state, watch.id).length + 1 : 1);
   const [kind, setKind] = useState<EditableKind>(level?.kind === 'drawdown_pct' ? 'drawdown_pct' : 'price');
@@ -93,7 +95,7 @@ export default function DipEditScreen() {
 
   const remove = async () => {
     if (!level) return;
-    if (!(await confirmDestructive(`${level.step}段目を削除しますか？`, '下の段は繰り上がります。'))) return;
+    if (!(await confirmDestructive(`${dipStepName(level.step)}を削除しますか？`, '下の段は繰り上がります。'))) return;
     router.back();
     updateWatchState((s) => removeDipLevel(s, level.id));
   };
@@ -102,7 +104,7 @@ export default function DipEditScreen() {
     <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
-          title: `${step}段目の押し目`,
+          title: `押し目 ${dipStepName(step)}`,
           headerLeft: () => <HeaderTextButton title="キャンセル" onPress={() => router.back()} />,
           headerRight: () => <HeaderTextButton title="保存" bold onPress={save} />,
         }}
@@ -142,8 +144,8 @@ export default function DipEditScreen() {
           footer={
             kind === 'drawdown_pct'
               ? snap?.basePrice != null
-                ? `基準価格 ${formatPrice(snap.basePrice, currency)} から計算しています。`
-                : '基準価格が決まっていません。銘柄の詳細で設定してください。'
+                ? `${watch.basePrice != null ? '基準価格' : BaseRefLabel[watch.baseRef ?? 'high_1y']} ${formatPrice(snap.basePrice, currency)} から計算しています。`
+                : '基準の価格がまだ計算できません。銘柄の詳細で「押し目の基準」を確かめてください。'
               : undefined
           }>
           <ListRow title="押し目の価格" detail={target != null ? formatPrice(target, currency) : '—'} />

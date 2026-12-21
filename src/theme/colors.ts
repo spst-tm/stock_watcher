@@ -103,6 +103,21 @@ export const ListColorLabel: Record<ListColorName, string> = {
   pink: 'ピンク',
 };
 
+/**
+ * 押し目の段（Depth Lv.1 → 2 → 3）の色。深くなるほど濃い寒色。SPICA の表現色 spark-*。
+ * 到達・接近の状態色（primary / warning）とは別に、「どの段か」を見分けるためだけに使う。
+ */
+export const DipStepColors: readonly string[] = [
+  tokens.expressive['spark-cyan'].value,
+  tokens.expressive['spark-blue'].value,
+  tokens.expressive['spark-violet'].value,
+  tokens.expressive['spark-pink'].value,
+];
+
+export function dipStepColor(step: number): string {
+  return DipStepColors[Math.min(step, DipStepColors.length) - 1] ?? DipStepColors[0];
+}
+
 /** SPICA: iOS / Web アプリはダーク専用 */
 export const DefaultAppearance: 'dark' | 'light' | 'system' = 'dark';
 

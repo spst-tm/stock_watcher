@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { recentHigh, resolveDips, nextDip, type ResolvedDip } from '@/lib/dips';
+import { recentHigh, referencePrice, resolveDips, nextDip, type ResolvedDip } from '@/lib/dips';
 import { getMarketDataProvider, getMarketDataVersion, subscribeMarketData, type DailyBar } from '@/lib/market-data';
 import type { Fundamentals, Instrument, Quote, Watch } from '@/lib/types';
 import { dipLevelsOfWatch, type WatchState } from '@/lib/watch-store';
 
 export type MarketData = {
   quotes: Record<string, Quote>;
-  /** 直近1年の日足（instrument.id → 日足） */
+  /** 日足（instrument.id → 日足）。直近1年、3年高値を使う銘柄は直近3年 */
   bars: Record<string, DailyBar[]>;
   /** 指標（instrument.id → 指標）。読めなくても株価の表示は止めない */
   fundamentals: Record<string, Fundamentals>;
@@ -15,17 +15,25 @@ export type MarketData = {
   error: string | null;
 };
 
-function oneYearAgo(): string {
+function yearsAgo(years: number): string {
   const d = new Date();
-  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  d.setUTCFullYear(d.getUTCFullYear() - years);
+  // 営業日で 750 日（3年高値）・250 日（1年高値）に届くよう、少し余分にさかのぼる
+  d.setUTCDate(d.getUTCDate() - 14);
   return d.toISOString().slice(0, 10);
 }
 
-/** 銘柄の現在値と日足を読む。銘柄の組み合わせが変わったら読み直す */
-export function useMarketData(instruments: Instrument[]): MarketData {
+/**
+ * 銘柄の現在値と日足を読む。銘柄の組み合わせが変わったら読み直す。
+ * longHistory: 3年分の日足を読む銘柄の ID（3年高値を基準にしている銘柄だけ。ほかは1年分）
+ */
+export function useMarketData(instruments: Instrument[], longHistory: ReadonlySet<string> = new Set()): MarketData {
   // 実装（モック / Supabase）が切り替わったら読み直す
   const version = useSyncExternalStore(subscribeMarketData, getMarketDataVersion, getMarketDataVersion);
-  const key = `${version}|${instruments.map((i) => i.id).sort().join(',')}`;
+  const key = `${version}|${instruments
+    .map((i) => (longHistory.has(i.id) ? `${i.id}:3y` : i.id))
+    .sort()
+    .join(',')}`;
   // 読み込んだ銘柄の組み合わせ（key）も持ち、いまの key と違えば読み込み中とみなす
   const [data, setData] = useState<Omit<MarketData, 'loading'> & { key: string | null }>({
     key: null,
@@ -38,10 +46,15 @@ export function useMarketData(instruments: Instrument[]): MarketData {
   useEffect(() => {
     let cancelled = false;
     const provider = getMarketDataProvider();
-    const from = oneYearAgo();
+    const oneYear = yearsAgo(1);
+    const threeYears = yearsAgo(3);
     Promise.all([
       provider.getQuotes(instruments),
-      Promise.all(instruments.map((i) => provider.getDailyBars(i, { from }).then((b) => [i.id, b] as const))),
+      Promise.all(
+        instruments.map((i) =>
+          provider.getDailyBars(i, { from: longHistory.has(i.id) ? threeYears : oneYear }).then((b) => [i.id, b] as const),
+        ),
+      ),
       // 指標のテーブルがまだ無い環境でも一覧は出したいので、失敗は空にする
       provider.getFundamentals(instruments).catch((e: unknown) => {
         console.warn('指標を読めませんでした', e);
@@ -77,7 +90,7 @@ export type WatchSnapshot = {
   bars: DailyBar[];
   /** 52週高値 */
   high52: number | null;
-  /** 下落率の基準に使う価格（ユーザー設定 → 52週高値） */
+  /** 下落率の基準に使う価格（ユーザーが決めた価格 → 選んだ基準（既定は1年高値）） */
   basePrice: number | null;
   dips: ResolvedDip[];
   next: ResolvedDip | null;
@@ -91,7 +104,7 @@ export function buildSnapshot(state: WatchState, watch: Watch, market: MarketDat
   const quote = market.quotes[instrument.id] ?? null;
   const bars = market.bars[instrument.id];
   const high52 = bars ? recentHigh(bars) : null;
-  const basePrice = watch.basePrice ?? high52;
+  const basePrice = watch.basePrice ?? (bars ? referencePrice(watch.baseRef ?? 'high_1y', bars) : null);
   const dips = resolveDips(dipLevelsOfWatch(state, watch.id), { basePrice, bars }, quote?.price ?? null);
   return {
     watch,
@@ -112,7 +125,8 @@ export function useWatchSnapshots(state: WatchState): { snapshots: Record<string
     () => Object.values(state.watches).map((w) => state.instruments[w.instrumentId]).filter((i): i is Instrument => i != null),
     [state.watches, state.instruments],
   );
-  const market = useMarketData(instruments);
+  const longHistory = useMemo(() => longHistoryIds(Object.values(state.watches)), [state.watches]);
+  const market = useMarketData(instruments, longHistory);
   const snapshots = useMemo(() => {
     const out: Record<string, WatchSnapshot> = {};
     for (const watch of Object.values(state.watches)) {
@@ -122,4 +136,9 @@ export function useWatchSnapshots(state: WatchState): { snapshots: Record<string
     return out;
   }, [state, market]);
   return { snapshots, market };
+}
+
+/** 3年分の日足が要る銘柄（3年高値を基準にしているウォッチの銘柄） */
+export function longHistoryIds(watches: Watch[]): Set<string> {
+  return new Set(watches.filter((w) => w.basePrice == null && w.baseRef === 'high_3y').map((w) => w.instrumentId));
 }

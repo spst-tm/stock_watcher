@@ -6,10 +6,10 @@ import { dipStatus } from '@/components/instrument-row';
 import { Text } from '@/components/text';
 import type { WatchSnapshot } from '@/hooks/use-market-data';
 import { categoryMetrics, type Metric } from '@/lib/categories';
-import type { ResolvedDip } from '@/lib/dips';
+import { dipStepName, type ResolvedDip } from '@/lib/dips';
 import { formatPrice } from '@/lib/format';
 import type { ListCategory } from '@/lib/types';
-import { Layout, Space, useTheme } from '@/theme';
+import { dipStepColor, Layout, Space, useTheme } from '@/theme';
 
 type WatchListRowProps = {
   snap: WatchSnapshot;
@@ -104,45 +104,41 @@ function DipProgress({
   }
   const done = dips.filter((d) => d.displayStatus === 'bought').length;
   const status = price != null ? dipStatus(price, next?.targetPrice ?? null) : 'unset';
-  let label = `${done}/${dips.length}段 購入済み`;
+  let name: string | null = null;
+  let rest = `${done}/${dips.length}段 購入済み`;
   let color = colors.fgMuted;
   if (next && next.targetPrice != null && price != null) {
+    name = dipStepName(next.step);
     if (status === 'reached') {
-      label = `${next.step}段目に到達`;
+      rest = '到達';
       color = colors.dipReached;
     } else {
-      label = `${next.step}段目まで ${((price / next.targetPrice - 1) * 100).toFixed(1)}%`;
+      rest = `まで ${((price / next.targetPrice - 1) * 100).toFixed(1)}%`;
       if (status === 'near') color = colors.dipNear;
     }
   }
+  const label = name ? `${name} ${rest}` : rest;
   const a11y = `押し目 ${dips.length}段のうち${done}段購入済み。${label}${next?.targetPrice != null ? `（${formatPrice(next.targetPrice, currency)}）` : ''}`;
 
   return (
     <View style={styles.dips} accessible accessibilityLabel={a11y}>
       <View style={styles.dots}>
         {dips.map((d) => {
-          const fill =
-            d.displayStatus === 'bought'
-              ? colors.fg
-              : d.displayStatus === 'reached'
-                ? colors.dipReached
-                : d.displayStatus === 'skipped'
-                  ? 'transparent'
-                  : colors.lineStrong;
+          // 段ごとの色。購入済み・到達は塗り、未到達は輪、スキップは薄い輪
+          const stepColor = dipStepColor(d.step);
+          const filled = d.displayStatus === 'bought' || d.displayStatus === 'reached';
+          const ringColor = d.displayStatus === 'skipped' ? colors.lineStrong : stepColor;
           return (
             <View
               key={d.id}
-              style={[
-                styles.dot,
-                { backgroundColor: fill },
-                d.displayStatus === 'skipped' ? { borderWidth: 1, borderColor: colors.lineStrong } : null,
-              ]}
+              style={[styles.dot, { borderWidth: 1.5, borderColor: ringColor, backgroundColor: filled ? stepColor : 'transparent' }]}
             />
           );
         })}
       </View>
       <Text variant="caption" tabular numberOfLines={1} style={[styles.dipText, { color }]}>
-        {label}
+        {name ? <Text variant="caption" style={{ color: dipStepColor(next!.step), fontWeight: '700' }}>{name} </Text> : null}
+        {rest}
       </Text>
     </View>
   );
@@ -173,7 +169,7 @@ function Metrics({ metrics }: { metrics: Metric[] }) {
   );
 }
 
-const DotSize = 6;
+const DotSize = 8;
 
 const styles = StyleSheet.create({
   row: {

@@ -66,17 +66,35 @@ export function simpleMovingAverage(bars: Bar[], days: number): number | null {
   return bars.slice(-days).reduce((acc, bar) => acc + bar.close, 0) / days;
 }
 
-/** 1段の押し目の価格。basePrice が null なら直近52週高値 */
+/** 押し目の段の呼び名（アプリの dipStepName と同じ） */
+export function dipStepName(step: number | null): string {
+  return step == null ? '押し目' : `Depth Lv.${step}`;
+}
+
+/** 下落率の押し目の基準（アプリの BaseRef と同じ） */
+export type BaseRef = 'high_1y' | 'high_6m' | 'high_3y' | 'sma_200';
+
+/** 基準を出すのに使う営業日数（アプリの BaseRefDays と同じ） */
+export const BaseRefDays: Record<BaseRef, number> = { high_1y: 250, high_6m: 125, high_3y: 750, sma_200: 200 };
+
+/** 日足から基準価格を出す */
+export function referencePrice(ref: BaseRef, bars: Bar[]): number | null {
+  if (ref === 'sma_200') return simpleMovingAverage(bars, BaseRefDays.sma_200);
+  return recentHigh(bars, BaseRefDays[ref]);
+}
+
+/** 1段の押し目の価格。basePrice が null なら baseRef（既定は直近1年の高値） */
 export function dipTargetPrice(
   dip: Pick<DipInput, 'kind' | 'value'>,
   basePrice: number | null,
   bars: Bar[],
+  baseRef: BaseRef = 'high_1y',
 ): number | null {
   switch (dip.kind) {
     case 'price':
       return dip.value;
     case 'drawdown_pct': {
-      const base = basePrice ?? recentHigh(bars);
+      const base = basePrice ?? referencePrice(baseRef, bars);
       return base != null ? base * (1 - dip.value / 100) : null;
     }
     case 'moving_average':
@@ -86,14 +104,21 @@ export function dipTargetPrice(
 
 /** 1銘柄ぶんの判定。間引きはしない */
 export function evaluateWatchAlerts(
-  input: { watchId: string; basePrice: number | null; dips: DipInput[]; bars: Bar[]; quote: QuoteInput },
+  input: {
+    watchId: string;
+    basePrice: number | null;
+    baseRef?: BaseRef;
+    dips: DipInput[];
+    bars: Bar[];
+    quote: QuoteInput;
+  },
   rules: AlertRules = DefaultAlertRules,
 ): AlertCandidate[] {
-  const { watchId, basePrice, dips, bars, quote } = input;
+  const { watchId, basePrice, baseRef = 'high_1y', dips, bars, quote } = input;
   const out: AlertCandidate[] = [];
   for (const dip of [...dips].sort((a, b) => a.step - b.step)) {
     if (dip.status !== 'pending') continue;
-    const targetPrice = dipTargetPrice(dip, basePrice, bars);
+    const targetPrice = dipTargetPrice(dip, basePrice, bars, baseRef);
     if (targetPrice == null || targetPrice <= 0) continue;
     const distance = quote.price / targetPrice - 1;
     const base = { watchId, dipLevelId: dip.id, step: dip.step, price: quote.price, targetPrice, rate: distance };
@@ -196,7 +221,7 @@ export function alertMessage(
     case 'dip_reached':
       return {
         title: `${instrument.name}が押し目に到達`,
-        body: `${alert.step}段目 ${
+        body: `${dipStepName(alert.step)} ${
           formatPrice(alert.targetPrice!, instrument.currency)
         } を下回りました（終値 ${price}）`,
         path,
@@ -205,7 +230,7 @@ export function alertMessage(
     case 'dip_near':
       return {
         title: `${instrument.name}が押し目に接近`,
-        body: `${alert.step}段目 ${formatPrice(alert.targetPrice!, instrument.currency)} まであと ${
+        body: `${dipStepName(alert.step)} ${formatPrice(alert.targetPrice!, instrument.currency)} まであと ${
           (alert.rate * 100).toFixed(1)
         }%（終値 ${price}）`,
         path,

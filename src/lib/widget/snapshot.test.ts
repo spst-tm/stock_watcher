@@ -30,8 +30,8 @@ describe('buildWidgetSnapshot', () => {
       ],
       { nearThreshold: 0.03, now },
     );
-    expect(snap.items[0]).toMatchObject({ price: '$99.00', change: '−1.23%', direction: 'down', status: 'reached', distance: '到達', nextDip: '1段目 $100.00' });
-    expect(snap.items[1]).toMatchObject({ price: '¥2,600', change: '+0.50%', direction: 'up', status: 'far', distance: 'あと 4.00%', nextDip: '2段目 ¥2,500' });
+    expect(snap.items[0]).toMatchObject({ price: '$99.00', change: '−1.23%', direction: 'down', status: 'reached', distance: '到達', nextDip: 'Depth Lv.1 $100.00' });
+    expect(snap.items[1]).toMatchObject({ price: '¥2,600', change: '+0.50%', direction: 'up', status: 'far', distance: 'あと 4.00%', nextDip: 'Depth Lv.2 ¥2,500' });
   });
 
   it(`行は ${WidgetMaxItems} 件まで、数は全件で数える`, () => {

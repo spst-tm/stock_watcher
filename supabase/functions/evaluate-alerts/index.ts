@@ -16,6 +16,7 @@ import { addDays, dateIn, NEW_YORK, TOKYO } from '../_shared/dates.ts';
 import {
   type AlertCandidate,
   type Bar,
+  type BaseRef,
   buildUserPushes,
   type Currency,
   dedupeAlerts,
@@ -27,13 +28,14 @@ import { getSubscriptions, sendToSubscriptions } from '../_shared/push.ts';
 import type { Market } from '../_shared/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-/** 52週高値と 200 日移動平均に足りる本数 */
-const BARS_NEEDED = 260;
+/** 3年高値（750 本）と 200 日移動平均に足りる本数 */
+const BARS_NEEDED = 760;
 
 type WatchRecord = {
   id: string;
   user_id: string;
   base_price: number | string | null;
+  base_ref: BaseRef | null;
   instrument: { id: string; market: Market; name: string; currency: Currency };
 };
 
@@ -70,7 +72,7 @@ async function evaluate(db: SupabaseClient, market: Market, dryRun: boolean): Pr
   // 1. ウォッチ・押し目・日足
   const { data: watchData, error: watchError } = await db
     .from('watches')
-    .select('id, user_id, base_price, instrument:instruments!inner(id, market, name, currency)')
+    .select('id, user_id, base_price, base_ref, instrument:instruments!inner(id, market, name, currency)')
     .eq('instrument.market', market);
   if (watchError) throw watchError;
   const watches = watchData as unknown as WatchRecord[];
@@ -93,7 +95,7 @@ async function evaluate(db: SupabaseClient, market: Market, dryRun: boolean): Pr
 
   const instrumentIds = [...new Set(watches.map((w) => w.instrument.id))];
   const barsByInstrument = new Map<string, Bar[]>();
-  const since = addDays(today, -400);
+  const since = addDays(today, -1120);
   await Promise.all(instrumentIds.map(async (id) => {
     const { data, error } = await db
       .from('daily_prices')
@@ -132,6 +134,7 @@ async function evaluate(db: SupabaseClient, market: Market, dryRun: boolean): Pr
     const candidates = evaluateWatchAlerts({
       watchId: watch.id,
       basePrice: watch.base_price == null ? null : Number(watch.base_price),
+      baseRef: watch.base_ref ?? 'high_1y',
       dips: dipsByWatch.get(watch.id) ?? [],
       bars,
       // 当日の日足が無いときは急落を判定しない（前日比 0 として扱う）

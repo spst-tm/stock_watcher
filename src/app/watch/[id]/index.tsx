@@ -9,9 +9,19 @@ import { ListRow, ListSection } from '@/components/list';
 import { Text } from '@/components/text';
 import { buildSnapshot, useMarketData } from '@/hooks/use-market-data';
 import { confirmDestructive, runOrShowError } from '@/lib/dialog';
-import { DipStatusLabel, findOrderIssues, summarizePlan, type ResolvedDip } from '@/lib/dips';
+import {
+  BaseRefLabel,
+  BaseRefs,
+  dipStepName,
+  DipStatusLabel,
+  findOrderIssues,
+  referencePrice,
+  summarizePlan,
+  type ResolvedDip,
+} from '@/lib/dips';
 import { formatChangeRate, formatPrice } from '@/lib/format';
-import type { Currency, Priority } from '@/lib/types';
+import type { DailyBar } from '@/lib/market-data';
+import type { BaseRef, Currency, Priority } from '@/lib/types';
 import {
   listIdsOfWatch,
   removeWatch,
@@ -21,7 +31,7 @@ import {
   updateWatchState,
   useWatchState,
 } from '@/lib/watch-store';
-import { Layout, PressedOpacity, Size, Space, useTheme, type ColorToken } from '@/theme';
+import { dipStepColor, Layout, PressedOpacity, Size, Space, useTheme, type ColorToken } from '@/theme';
 
 const priorityOptions: { value: Priority; label: string }[] = [
   { value: 'high', label: '高' },
@@ -37,7 +47,9 @@ export default function WatchDetailScreen() {
   const watch = state.watches[id];
   const instrument = watch ? state.instruments[watch.instrumentId] : undefined;
   const instruments = useMemo(() => (instrument ? [instrument] : []), [instrument]);
-  const market = useMarketData(instruments);
+  // 1銘柄だけなので、どの基準でも値を見せられるよう3年分を読む
+  const longHistory = useMemo(() => new Set(instruments.map((i) => i.id)), [instruments]);
+  const market = useMarketData(instruments, longHistory);
 
   if (!watch || !instrument) {
     return (
@@ -81,8 +93,8 @@ export default function WatchDetailScreen() {
   };
 
   let dipFooter = '押し目は上の段から順に安くなるように設定します。';
-  if (needsBase) dipFooter = '下落率の段は基準価格が決まるまで価格が出ません。下の「基準価格」を設定してください。';
-  else if (orderIssues.length > 0) dipFooter = `${orderIssues.join('・')}段目が上の段より高い価格になっています。`;
+  if (needsBase) dipFooter = '下落率の段は基準価格が決まるまで価格が出ません。下の「押し目の基準」を選ぶか、価格を決めてください。';
+  else if (orderIssues.length > 0) dipFooter = `${orderIssues.map(dipStepName).join('・')} が上の段より高い価格になっています。`;
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -117,7 +129,14 @@ export default function WatchDetailScreen() {
         {/* 押し目 */}
         <ListSection title="段階的な押し目" footer={dipFooter}>
           {dips.map((dip) => (
-            <DipRow key={dip.id} dip={dip} currency={currency} basePrice={basePrice} onPress={() => openDip(dip.id)} />
+            <DipRow
+              key={dip.id}
+              dip={dip}
+              currency={currency}
+              basePrice={basePrice}
+              baseLabel={watch.basePrice != null ? '基準価格' : BaseRefLabel[watch.baseRef ?? 'high_1y']}
+              onPress={() => openDip(dip.id)}
+            />
           ))}
           <ActionRow title="＋ 押し目を追加" onPress={() => openDip()} disabled={dips.length >= 10} />
         </ListSection>
@@ -143,11 +162,13 @@ export default function WatchDetailScreen() {
           </ListSection>
         ) : null}
 
-        {/* 基準価格 */}
+        {/* 押し目の基準 */}
         <BasePriceSection
           key={`${watch.id}:${watch.basePrice ?? 'auto'}`}
           watchId={watch.id}
           basePrice={watch.basePrice}
+          baseRef={watch.baseRef ?? 'high_1y'}
+          bars={snap.bars}
           high52={high52}
           currency={currency}
         />
@@ -191,7 +212,19 @@ const statusColor: Record<ResolvedDip['displayStatus'], ColorToken> = {
   skipped: 'fgMuted',
 };
 
-function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; currency: Currency; basePrice: number | null; onPress: () => void }) {
+function DipRow({
+  dip,
+  currency,
+  basePrice,
+  baseLabel,
+  onPress,
+}: {
+  dip: ResolvedDip;
+  currency: Currency;
+  basePrice: number | null;
+  baseLabel: string;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   const done = dip.displayStatus === 'bought' || dip.displayStatus === 'skipped';
   const near = dip.displayStatus === 'pending' && dip.distance != null && dip.distance <= 0.03;
@@ -199,7 +232,7 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
 
   let condition = '';
   if (dip.kind === 'drawdown_pct') {
-    condition = `基準から −${dip.value}%${basePrice == null ? '（基準価格が未設定）' : ''}`;
+    condition = `${baseLabel}から −${dip.value}%${basePrice == null ? '（まだ計算できません）' : ''}`;
   } else if (dip.kind === 'moving_average') {
     condition = `${dip.value}日移動平均`;
   }
@@ -210,10 +243,16 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
 
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.dipRow, pressed && { opacity: PressedOpacity }]}>
-      <View style={styles.dipStep}>
-        <Text variant="caption" color="fgMuted">
-          {dip.step}段目
-        </Text>
+      <View style={styles.dipStep} accessible accessibilityLabel={dipStepName(dip.step)}>
+        <View style={[styles.stepBar, { backgroundColor: dipStepColor(dip.step) }]} />
+        <View>
+          <Text variant="caption" color="fgMuted">
+            Depth
+          </Text>
+          <Text variant="label" tabular style={{ color: dipStepColor(dip.step), fontWeight: '700' }}>
+            Lv.{dip.step}
+          </Text>
+        </View>
       </View>
       <View style={styles.dipMain}>
         <Text
@@ -238,7 +277,7 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
   );
 }
 
-function CheckRow({ title, checked, onPress }: { title: string; checked: boolean; onPress: () => void }) {
+function CheckRow({ title, detail, checked, onPress }: { title: string; detail?: string; checked: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -249,39 +288,66 @@ function CheckRow({ title, checked, onPress }: { title: string; checked: boolean
       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Text>
+      {detail ? (
+        <Text variant="bodySm" color="fgMuted" tabular>
+          {detail}
+        </Text>
+      ) : null}
       {checked ? <Check size={Size.iconMd} color={colors.primary} strokeWidth={1.5} /> : null}
     </Pressable>
   );
 }
 
-function BasePriceSection({ watchId, basePrice, high52, currency }: { watchId: string; basePrice: number | null; high52: number | null; currency: Currency }) {
-  const [mode, setMode] = useState<'auto' | 'manual'>(basePrice == null ? 'auto' : 'manual');
+/** 下落率の押し目の基準: 1年高値（既定）・半年高値・3年高値・200日移動平均・自分で決める */
+function BasePriceSection({
+  watchId,
+  basePrice,
+  baseRef,
+  bars,
+  high52,
+  currency,
+}: {
+  watchId: string;
+  basePrice: number | null;
+  baseRef: BaseRef;
+  bars: DailyBar[];
+  high52: number | null;
+  currency: Currency;
+}) {
+  const [manual, setManual] = useState(basePrice != null);
   const [text, setText] = useState(basePrice != null ? String(basePrice) : high52 != null ? String(high52) : '');
 
   const save = () => {
     const value = Number(text.replace(/,/g, ''));
     runOrShowError(() => updateWatchState((s) => updateWatch(s, watchId, { basePrice: value })));
   };
+  const chooseRef = (ref: BaseRef) => {
+    setManual(false);
+    updateWatchState((s) => updateWatch(s, watchId, { baseRef: ref, basePrice: null }));
+  };
 
   return (
     <ListSection
-      title="基準価格（下落率の押し目に使う）"
-      footer={mode === 'auto' ? `直近52週の高値を使います${high52 != null ? `（いまは ${formatPrice(high52, currency)}）` : ''}。` : '入力した価格から何 % 下がったかで押し目を決めます。'}>
-      <SegmentedRow>
-        <Segmented
-          accessibilityLabel="基準価格の決め方"
-          value={mode}
-          onChange={(next) => {
-            setMode(next);
-            if (next === 'auto') updateWatchState((s) => updateWatch(s, watchId, { basePrice: null }));
-          }}
-          options={[
-            { value: 'auto', label: '52週高値' },
-            { value: 'manual', label: '自分で決める' },
-          ]}
-        />
-      </SegmentedRow>
-      {mode === 'manual' ? (
+      title="押し目の基準（下落率の段に使う）"
+      footer={
+        manual
+          ? '入力した価格から何 % 下がったかで押し目を決めます。'
+          : `${BaseRefLabel[baseRef]}から何 % 下がったかで押し目を決めます。3年高値は株価の取り込みがそろうまで、ある分の期間で計算します。`
+      }>
+      {BaseRefs.map((ref) => {
+        const value = referencePrice(ref, bars);
+        return (
+          <CheckRow
+            key={ref}
+            title={ref === 'high_1y' ? `${BaseRefLabel[ref]}（52週・標準）` : BaseRefLabel[ref]}
+            detail={value != null ? formatPrice(value, currency) : '—'}
+            checked={!manual && baseRef === ref}
+            onPress={() => chooseRef(ref)}
+          />
+        );
+      })}
+      <CheckRow title="自分で決める" checked={manual} onPress={() => setManual(true)} />
+      {manual ? (
         <FieldRow
           label="基準価格"
           value={text}
@@ -330,7 +396,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Space.s3,
   },
-  dipStep: { width: 44 },
+  dipStep: { width: 56, flexDirection: 'row', alignItems: 'center', gap: Space.s2 },
+  stepBar: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
   dipMain: { flex: 1, gap: Space.s1 },
   dipRight: { flexDirection: 'row', alignItems: 'center', gap: Space.s2 },
   dot: { width: 8, height: 8, borderRadius: 4 },

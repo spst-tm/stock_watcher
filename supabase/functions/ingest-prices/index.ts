@@ -5,15 +5,15 @@
  *
  * 日本株（既定: Yahoo Finance、無料・キー不要）
  *   1. 銘柄ごとに直近1か月の日足を取得して保存（取りこぼしも埋まる）
- *   2. 履歴が無い銘柄と、期間中に分割・併合があった銘柄は過去2年分を取り直す
+ *   2. 履歴が無い銘柄と、期間中に分割・併合があった銘柄は過去5年分を取り直す
  * 日本株（JP_PRICE_SOURCE=jquants のとき: J-Quants、Light 以上の有料プラン向け）
  *   1. 保存済みの最新日の翌日〜今日（最大14日）を日付指定で取得（1日あたり全銘柄が数リクエストで取れる）
  *   2. ウォッチされている銘柄だけ保存。調整係数が1以外（分割・併合）の銘柄は履歴を取り直す
- *   3. 履歴が無い銘柄は過去約400日分を銘柄指定で取得
+ *   3. 履歴が無い銘柄は過去約3年分を銘柄指定で取得
  * 米国株（Finnhub ＋ 履歴は Tiingo か Yahoo Finance）
  *   1. 引け後の /quote を当日の日足として保存
  *   2. 前日終値が保存済みの値と大きくずれたら分割とみなし、履歴を取り直す
- *   3. 履歴が無い銘柄の過去約400日分を取得（TIINGO_API_KEY があれば Tiingo、無ければ Yahoo Finance）
+ *   3. 履歴が無い銘柄の過去約3年分を取得（TIINGO_API_KEY があれば Tiingo、無ければ Yahoo Finance）
  */
 import { checkIngestSecret, errorMessage, json, requireEnv } from '../_shared/auth.ts';
 import {
@@ -33,8 +33,10 @@ import { createYahooClient, normalizeYahooChart, toYahooTicker } from '../_share
 import { type DailyBarRow, type Market, type TargetInstrument } from '../_shared/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-/** 移動平均（200日）と直近高値の計算に足りる日数 */
-const HISTORY_DAYS = 400;
+/** 3年高値（押し目の基準）と移動平均（200日）の計算に足りる日数 */
+const HISTORY_DAYS = 1120;
+/** Yahoo の履歴の期間（Yahoo は 1y / 2y / 5y などから選ぶ。3年を含む 5y） */
+const YAHOO_HISTORY_RANGE = '5y';
 /** 日々の取り込みでさかのぼる上限 */
 const MAX_CATCHUP_DAYS = 14;
 /** 分割とみなす前日終値のずれ */
@@ -99,7 +101,7 @@ async function ingestJapanYahoo(
     try {
       const ticker = toYahooTicker('JP', t.symbol);
       let wantHistory = !t.history_synced_at && backfills < backfillLimit;
-      let chart = await yahoo.dailyChart(ticker, wantHistory ? '2y' : '1mo');
+      let chart = await yahoo.dailyChart(ticker, wantHistory ? YAHOO_HISTORY_RANGE : '1mo');
       if (!chart) {
         skipped.push(t.symbol);
         continue;
@@ -109,7 +111,7 @@ async function ingestJapanYahoo(
       if (!wantHistory && splitDates.length > 0) {
         splits.push(t.symbol);
         wantHistory = true;
-        chart = await yahoo.dailyChart(ticker, '2y');
+        chart = await yahoo.dailyChart(ticker, YAHOO_HISTORY_RANGE);
         if (chart) ({ bars } = normalizeYahooChart(chart));
       }
       rows += await upsertDailyBars(db, bars.map((b) => ({ instrument_id: t.id, ...b })));
@@ -256,7 +258,7 @@ async function ingestUs(db: SupabaseClient, backfillLimit: number): Promise<Reco
       if (tiingo) {
         bars = (await tiingo.dailyPrices(t.symbol, addDays(today, -HISTORY_DAYS), today)).map(normalizeTiingoPrice);
       } else {
-        const chart = await yahoo!.dailyChart(toYahooTicker('US', t.symbol), '2y');
+        const chart = await yahoo!.dailyChart(toYahooTicker('US', t.symbol), YAHOO_HISTORY_RANGE);
         bars = chart ? normalizeYahooChart(chart).bars : [];
       }
       backfilledRows += await upsertDailyBars(db, bars.map((b) => ({ instrument_id: t.id, ...b })));
