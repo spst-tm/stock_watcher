@@ -68,6 +68,10 @@ cp .env.example .env.local  # 表示された値を書き込む
 - ログイン前はモックの株価とお試しデータ（端末内だけ）。ログインすると株価は Supabase の実データになり、ウォッチリストは Supabase に保存されます。
 - 初めてログインしたとき Supabase 側が空なら、端末で作ったウォッチリストを引き継ぎます（お試しデータのままなら引き継ぎません）。
 
+### Web 版の公開
+main に入るたびに GitHub Actions（`.github/workflows/deploy-web.yml`）がビルドして GitHub Pages に公開します: https://spst-tm.github.io/stock_watcher/
+初回だけ、リポジトリの Settings → Pages → Build and deployment の Source を「GitHub Actions」にしてください。
+
 ## よく使うコマンド
 ```bash
 npm run typecheck   # 型チェック
