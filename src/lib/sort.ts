@@ -3,16 +3,18 @@
  *   default: リストの並び順
  *   dip:     押し目が近い順（到達している銘柄が先。押し目や株価が無い銘柄は最後）
  *   drop:    その日の下落が大きい順（前日比の小さい順。株価が無い銘柄は最後）
+ *   depth:   いまの Depth Level が深い順（どの段にも届いていない銘柄は最後）
  */
-export type WatchSort = 'default' | 'dip' | 'drop';
+export type WatchSort = 'default' | 'dip' | 'drop' | 'depth';
 
 export const WatchSortLabel: Record<WatchSort, string> = {
   default: 'リストの順',
   dip: '押し目が近い順',
   drop: '下落が大きい順',
+  depth: 'Depth が深い順',
 };
 
-export const WatchSorts: WatchSort[] = ['default', 'dip', 'drop'];
+export const WatchSorts: WatchSort[] = ['default', 'dip', 'drop', 'depth'];
 
 export type SortableWatch = {
   /** 現在値 */
@@ -21,6 +23,8 @@ export type SortableWatch = {
   nextTarget: number | null;
   /** 前日比（0.012 = +1.2%） */
   changeRate: number | null;
+  /** いまの Depth Level（どの段にも届いていなければ null） */
+  depth?: number | null;
 };
 
 /** 次の押し目までの距離（0.05 = あと 5%、0 以下は到達）。出せなければ null */
@@ -32,7 +36,12 @@ export function dipDistance(w: SortableWatch): number | null {
 /** 並べ替えた新しい配列を返す（同じ値の銘柄は元の順を保つ） */
 export function sortWatches<T>(items: T[], sort: WatchSort, get: (item: T) => SortableWatch): T[] {
   if (sort === 'default') return items;
-  const key = (item: T): number | null => (sort === 'dip' ? dipDistance(get(item)) : get(item).changeRate);
+  const key = (item: T): number | null => {
+    const w = get(item);
+    if (sort === 'dip') return dipDistance(w);
+    if (sort === 'depth') return w.depth == null ? null : -w.depth;
+    return w.changeRate;
+  };
   return items
     .map((item, index) => ({ item, index, k: key(item) }))
     .sort((a, b) => {
@@ -44,20 +53,11 @@ export function sortWatches<T>(items: T[], sort: WatchSort, get: (item: T) => So
     .map((x) => x.item);
 }
 
-/** 到達した押し目のまとまり（Depth Level ごと） */
-export type DepthGroup<T> = { step: number; items: T[] };
+/** Depth Level での絞り込み。all: すべて / reached: どこかの段に届いている / 数字: いまその段にいる */
+export type DepthFilter = 'all' | 'reached' | number;
 
-/**
- * 到達している銘柄を、到達したいちばん深い段（Depth Level）ごとにまとめる。深い段が先。
- * reachedSteps: その銘柄で「到達」している段の番号（購入済み・スキップは含めない）
- */
-export function groupByReachedDepth<T>(items: T[], reachedSteps: (item: T) => number[]): DepthGroup<T>[] {
-  const groups = new Map<number, T[]>();
-  for (const item of items) {
-    const steps = reachedSteps(item);
-    if (steps.length === 0) continue;
-    const deepest = Math.max(...steps);
-    groups.set(deepest, [...(groups.get(deepest) ?? []), item]);
-  }
-  return [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([step, list]) => ({ step, items: list }));
+export function filterByDepth<T>(items: T[], filter: DepthFilter, depthOf: (item: T) => number | null): T[] {
+  if (filter === 'all') return items;
+  if (filter === 'reached') return items.filter((i) => depthOf(i) != null);
+  return items.filter((i) => depthOf(i) === filter);
 }

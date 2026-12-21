@@ -143,3 +143,8 @@ export function priceChangeSignal(
   if (convention === 'redUp') return up ? loss : gain;
   return up ? gain : loss;
 }
+
+/** Depth Level の色を薄く敷いた面（バッジの背景） */
+export function dipStepWash(step: number): string {
+  return `${dipStepColor(step)}26`;
+}

@@ -3,10 +3,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Check, ChevronDown, ChevronUp, Trash2, type LucideIcon } from 'lucide-react-native';
 
+import { Chips } from '@/components/chips';
 import { ActionRow, HeaderTextButton } from '@/components/form';
 import { ListSection } from '@/components/list';
+import { Text } from '@/components/text';
+import { CategoryLabel, categoryOf, ListCategories } from '@/lib/categories';
 import { confirmDestructive, runOrShowError, showMessage } from '@/lib/dialog';
-import type { ListColor, Watchlist } from '@/lib/types';
+import type { ListCategory, ListColor, Watchlist } from '@/lib/types';
 import {
   addPresetList,
   createList,
@@ -15,6 +18,7 @@ import {
   MaxListNameLength,
   moveList,
   renameList,
+  setListCategory,
   setListColor,
   sortedLists,
   updateWatchState,
@@ -68,7 +72,7 @@ export default function ListsScreen() {
     <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerRight: () => <HeaderTextButton title="完了" bold onPress={() => router.back()} /> }} />
       <View style={styles.inner}>
-        <ListSection title="リスト" footer="名前をタップして変更できます。色はウォッチの一覧でリストを見分ける目印になります。リストを消しても、銘柄の押し目設定は残ります。">
+        <ListSection title="リスト" footer="名前をタップして変更できます。色はウォッチの一覧でリストを見分ける目印になります。カテゴリで一覧に出す指標が変わります（配当＝利回り、優待＝内容と必要株数、ハイグロース＝売上成長・ROE、安定＝自己資本比率・値動き）。リストを消しても、銘柄の押し目設定は残ります。">
           {lists.map((list, i) => (
             <ListEditRow
               key={list.id}
@@ -186,11 +190,27 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
           );
         })}
       </View>
+      <View style={styles.category}>
+        <Text variant="caption" color="fgMuted">
+          カテゴリ
+        </Text>
+        <View style={styles.categoryChips}>
+          <Chips
+            items={[...ListCategories.map((c) => ({ id: c, label: CategoryLabel[c] })), { id: 'none', label: 'なし' }]}
+            selectedId={categoryOf(list) ?? 'none'}
+            onSelect={(id) =>
+              updateWatchState((s) => setListCategory(s, list.id, id === 'none' ? null : (id as ListCategory)))
+            }
+          />
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  category: { flexDirection: 'row', alignItems: 'center', gap: Space.s3, paddingHorizontal: Space.s4, paddingBottom: Space.s3 },
+  categoryChips: { flex: 1, minWidth: 0 },
   scroll: { paddingVertical: Space.s4, paddingBottom: Space.s12 * 2 },
   inner: {
     width: '100%',

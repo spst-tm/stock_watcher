@@ -6,10 +6,10 @@ import { dipStatus } from '@/components/instrument-row';
 import { Text } from '@/components/text';
 import type { WatchSnapshot } from '@/hooks/use-market-data';
 import { categoryMetrics, type Metric } from '@/lib/categories';
-import { dipStepName, type ResolvedDip } from '@/lib/dips';
+import { BaseRefLabel, currentDepth, dipStepName } from '@/lib/dips';
 import { formatPrice } from '@/lib/format';
 import type { ListCategory } from '@/lib/types';
-import { dipStepColor, Layout, Space, useTheme } from '@/theme';
+import { dipStepColor, dipStepWash, Layout, Radius, Space, useTheme } from '@/theme';
 
 type WatchListRowProps = {
   snap: WatchSnapshot;
@@ -25,15 +25,18 @@ type WatchListRowProps = {
  * ウォッチ一覧の行。
  *   [ロゴ] ティッカー           価格
  *          銘柄名               前日比
- *          ●●○ 押し目の段階
+ *          [Lv.2] Lv.3 まで 8.0%      1年高値 ¥2,043  −4.8%
  *          カテゴリの指標（配当利回り・優待・売上成長など）
  */
 export function WatchListRow({ snap, category, listColor, loading, onPress }: WatchListRowProps) {
   const { colors } = useTheme();
-  const { instrument, quote, next, dips } = snap;
+  const { instrument, quote, next } = snap;
   const status = quote ? dipStatus(quote.price, next?.targetPrice ?? null) : 'unset';
-  const ring = status === 'reached' ? colors.dipReached : status === 'near' ? colors.dipNear : null;
-  const metrics = categoryMetrics(category, {
+  // アイコンの輪: いまの Depth Level の色。どの段にも届いていなければ、近いときだけ「接近」の色
+  const depth = currentDepth(snap.dips, quote?.price ?? null).current;
+  const ring = depth ? dipStepColor(depth.step) : status === 'near' ? colors.dipNear : null;
+  // カテゴリなしの「高値から」は基準価格の行と重なるので出さない
+  const metrics = category == null ? [] : categoryMetrics(category, {
     instrument,
     price: quote?.price ?? null,
     fundamentals: snap.fundamentals,
@@ -75,71 +78,70 @@ export function WatchListRow({ snap, category, listColor, loading, onPress }: Wa
         </View>
       </View>
       <View style={styles.bottom}>
-        <DipProgress dips={dips} price={quote?.price ?? null} next={next} currency={instrument.currency} />
+        <DipLine snap={snap} />
         <Metrics metrics={metrics} />
       </View>
     </Pressable>
   );
 }
 
-/** 押し目の段を丸で並べる（購入済み・到達 = 塗り、未到達 = 薄い丸、スキップ = 線）と、次の段までの距離 */
-function DipProgress({
-  dips,
-  price,
-  next,
-  currency,
-}: {
-  dips: ResolvedDip[];
-  price: number | null;
-  next: ResolvedDip | null;
-  currency: 'JPY' | 'USD';
-}) {
+/**
+ * 押し目の1行: [いまの Depth のバッジ] 次の段まで x%　　　　基準比 −x%
+ * バッジは届いている段がなければ出さない。基準価格そのものは小さく右に添える。
+ */
+function DipLine({ snap }: { snap: WatchSnapshot }) {
   const { colors } = useTheme();
-  if (dips.length === 0) {
-    return (
-      <Text variant="caption" color="fgMuted" style={styles.dipText}>
-        押し目 未設定
-      </Text>
-    );
-  }
-  const done = dips.filter((d) => d.displayStatus === 'bought').length;
-  const status = price != null ? dipStatus(price, next?.targetPrice ?? null) : 'unset';
-  let name: string | null = null;
-  let rest = `${done}/${dips.length}段 購入済み`;
-  let color = colors.fgMuted;
-  if (next && next.targetPrice != null && price != null) {
-    name = dipStepName(next.step);
-    if (status === 'reached') {
-      rest = '到達';
-      color = colors.dipReached;
-    } else {
-      rest = `まで ${((price / next.targetPrice - 1) * 100).toFixed(1)}%`;
-      if (status === 'near') color = colors.dipNear;
-    }
-  }
-  const label = name ? `${name} ${rest}` : rest;
-  const a11y = `押し目 ${dips.length}段のうち${done}段購入済み。${label}${next?.targetPrice != null ? `（${formatPrice(next.targetPrice, currency)}）` : ''}`;
+  const { dips, instrument, basePrice } = snap;
+  const price = snap.quote?.price ?? null;
+  const { current, upcoming } = currentDepth(dips, price);
+  const toNext =
+    upcoming?.targetPrice != null && price != null ? ((price / upcoming.targetPrice - 1) * 100).toFixed(1) : null;
+  const near = price != null && upcoming?.targetPrice != null && dipStatus(price, upcoming.targetPrice) === 'near';
+  const fromBase = price != null && basePrice != null && basePrice > 0 ? price / basePrice - 1 : null;
+  const baseLabel = snap.watch.basePrice != null ? '自分で決めた価格' : BaseRefLabel[snap.watch.baseRef ?? 'high_1y'];
+
+  let rest: string;
+  if (dips.length === 0) rest = '押し目 未設定';
+  else if (upcoming && toNext) rest = `Lv.${upcoming.step} まで ${toNext}%`;
+  else if (current) rest = '最後の段';
+  else rest = '—';
+
+  const a11y = [
+    current ? `いま ${dipStepName(current.step)}。` : '',
+    upcoming && toNext ? `${dipStepName(upcoming.step)}（${formatPrice(upcoming.targetPrice!, instrument.currency)}）まで ${toNext}%。` : '',
+    basePrice != null ? `基準 ${baseLabel} ${formatPrice(basePrice, instrument.currency)}` : '',
+    fromBase != null ? `から ${(fromBase * 100).toFixed(1)}%` : '',
+  ].join('');
 
   return (
-    <View style={styles.dips} accessible accessibilityLabel={a11y}>
-      <View style={styles.dots}>
-        {dips.map((d) => {
-          // 段ごとの色。購入済み・到達は塗り、未到達は輪、スキップは薄い輪
-          const stepColor = dipStepColor(d.step);
-          const filled = d.displayStatus === 'bought' || d.displayStatus === 'reached';
-          const ringColor = d.displayStatus === 'skipped' ? colors.lineStrong : stepColor;
-          return (
-            <View
-              key={d.id}
-              style={[styles.dot, { borderWidth: 1.5, borderColor: ringColor, backgroundColor: filled ? stepColor : 'transparent' }]}
-            />
-          );
-        })}
+    <View style={styles.dipLine} accessible accessibilityLabel={a11y}>
+      <View style={styles.dipLeft}>
+        {current ? (
+          <View style={[styles.badge, { backgroundColor: dipStepWash(current.step) }]}>
+            <Text variant="caption" tabular style={{ color: dipStepColor(current.step), fontWeight: '700' }}>
+              Lv.{current.step}
+            </Text>
+          </View>
+        ) : null}
+        <Text
+          variant="caption"
+          tabular
+          numberOfLines={1}
+          style={[styles.dipText, { color: near ? colors.dipNear : colors.fgMuted }]}>
+          {rest}
+        </Text>
       </View>
-      <Text variant="caption" tabular numberOfLines={1} style={[styles.dipText, { color }]}>
-        {name ? <Text variant="caption" style={{ color: dipStepColor(next!.step), fontWeight: '700' }}>{name} </Text> : null}
-        {rest}
-      </Text>
+      {fromBase != null && basePrice != null ? (
+        <Text variant="caption" tabular numberOfLines={1} style={styles.base}>
+          <Text variant="caption" color="fgMuted">
+            {baseLabel} {formatPrice(basePrice, instrument.currency)}{'  '}
+          </Text>
+          <Text variant="caption" tabular style={{ color: fromBase < 0 ? colors.loss : colors.fgMuted }}>
+            {fromBase < 0 ? '−' : fromBase > 0 ? '+' : ''}
+            {Math.abs(fromBase * 100).toFixed(1)}%
+          </Text>
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -169,8 +171,6 @@ function Metrics({ metrics }: { metrics: Metric[] }) {
   );
 }
 
-const DotSize = 8;
-
 const styles = StyleSheet.create({
   row: {
     paddingHorizontal: Space.s4,
@@ -185,10 +185,11 @@ const styles = StyleSheet.create({
   right: { alignItems: 'flex-end' },
   price: { fontSize: 14, lineHeight: 20 },
   bottom: { marginLeft: Layout.avatar + Space.s3, gap: 2 },
-  dips: { flexDirection: 'row', alignItems: 'center', gap: Space.s2, flexShrink: 1 },
-  dots: { flexDirection: 'row', gap: 3 },
-  dot: { width: DotSize, height: DotSize, borderRadius: DotSize / 2 },
+  dipLine: { flexDirection: 'row', alignItems: 'center', gap: Space.s2 },
+  dipLeft: { flexDirection: 'row', alignItems: 'center', gap: Space.s2, flexShrink: 1, minWidth: 0 },
+  badge: { paddingHorizontal: Space.s2, borderRadius: Radius.full },
   dipText: { flexShrink: 1 },
+  base: { marginLeft: 'auto', flexShrink: 0 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Space.s3 },
   metric: { flexShrink: 1 },
 });

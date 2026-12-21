@@ -433,6 +433,11 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+# アプリの「指標を更新」ボタン。関数の中でログインのトークンを確かめ、本人のウォッチだけを取り直す
+[functions.refresh-fundamentals]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 # 押し目・急落の判定と通知の送信。pg_cron から x-ingest-secret ヘッダーで呼ぶ
 [functions.evaluate-alerts]
 verify_jwt = false
