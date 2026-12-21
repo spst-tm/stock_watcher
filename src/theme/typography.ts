@@ -87,18 +87,22 @@ export const LegacyTextStyles = {
 
 export const TextStyles = { ...S, ...LegacyTextStyles } as const;
 
-/** 数字専用（SPICA の .sp-price-tag / .sp-change / .sp-stat に合わせる。すべて等幅数字） */
+/**
+ * 数字専用（すべて等幅数字）。
+ * 太さはアプリ側で SPICA の部品 CSS より一段軽くしている：一覧は数字が縦に並ぶので、
+ * 全部を 700/800 にすると画面が重くなる。大きな数字だけ 700、一覧の数字は 400。
+ */
 export const NumericStyles = {
   /** ホームの大きな数字・銘柄詳細の現在値（.sp-price-tag--lg） */
-  priceHero: { fontSize: 40, lineHeight: 48, letterSpacing: -1.2, fontWeight: '800', role: 'sans' },
+  priceHero: { fontSize: 40, lineHeight: 48, letterSpacing: -1.2, fontWeight: '700', role: 'sans' },
   /** 統計の値（.sp-stat__value） */
-  priceLarge: { fontSize: 32, lineHeight: 40, letterSpacing: -0.64, fontWeight: '800', role: 'sans' },
+  priceLarge: { fontSize: 32, lineHeight: 40, letterSpacing: -0.64, fontWeight: '700', role: 'sans' },
   /** リストの価格（.sp-price-tag） */
-  priceRow: { fontSize: 16, lineHeight: 24, letterSpacing: -0.16, fontWeight: '800', role: 'sans' },
+  priceRow: { fontSize: 16, lineHeight: 24, letterSpacing: -0.16, fontWeight: '400', role: 'sans' },
   /** 価格ピルの中 */
-  pricePill: { fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '700', role: 'sans' },
+  pricePill: { fontSize: 14, lineHeight: 20, letterSpacing: 0, fontWeight: '400', role: 'sans' },
   /** 変化率（.sp-change） */
-  change: { fontSize: 13, lineHeight: 20, letterSpacing: 0, fontWeight: '700', role: 'sans' },
+  change: { fontSize: 13, lineHeight: 20, letterSpacing: 0, fontWeight: '400', role: 'sans' },
 } as const satisfies Record<string, TypeStyle>;
 
 export type TextVariant = keyof typeof TextStyles | keyof typeof NumericStyles;

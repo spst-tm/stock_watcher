@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Space.s2 },
   action: { flex: 1, alignItems: 'center', gap: Space.s2 },
   circle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  label: { fontWeight: '700', lineHeight: 16 },
+  label: { lineHeight: 16 },
 });

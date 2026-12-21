@@ -32,5 +32,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontWeight: '700', fontSize: 12, lineHeight: 16 },
+  label: { fontWeight: '400', fontSize: 12, lineHeight: 16 },
 });
