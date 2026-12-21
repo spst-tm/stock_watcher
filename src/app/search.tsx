@@ -8,7 +8,7 @@ import { Text } from '@/components/text';
 import { getMarketDataProvider } from '@/lib/market-data';
 import type { Instrument, Market } from '@/lib/types';
 import { addWatch, findWatchByInstrument, sortedLists, updateWatchStateWith, useWatchState } from '@/lib/watch-store';
-import { fontFamilyFor, Layout, Radius, Spacing, TextStyles, useTheme } from '@/theme';
+import { fontFor, Layout, Radius, Size, Space, TextStyles, useTheme } from '@/theme';
 
 type MarketFilter = 'all' | Market;
 
@@ -50,7 +50,7 @@ export default function SearchScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.bg }}
+      style={{ backgroundColor: colors.bg100 }}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled">
       <View style={styles.inner}>
@@ -60,10 +60,10 @@ export default function SearchScreen() {
           autoFocus
           autoCorrect={false}
           autoCapitalize="characters"
-          placeholder="銘柄コード・名前（7203、トヨタ、AAPL）"
-          placeholderTextColor={colors.fgSubtle}
+          placeholder="コードか名前でさがす（7203、トヨタ、AAPL）"
+          placeholderTextColor={colors.fgMuted}
           accessibilityLabel="銘柄を検索"
-          style={[styles.search, TextStyles.body, { backgroundColor: colors.bgElevated2, color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
+          style={[styles.search, TextStyles.body, { backgroundColor: colors.surface, borderColor: colors.lineStrong, color: colors.fg, ...fontFor('sans', '400') }]}
         />
         <Segmented
           accessibilityLabel="市場"
@@ -89,7 +89,7 @@ export default function SearchScreen() {
                   title={inst.name}
                   onPress={() => add(inst)}
                   trailing={
-                    <Text variant="subheadline" color={watched ? 'fgSubtle' : 'fgMuted'} tabular>
+                    <Text variant="bodySm" color={watched ? 'fgMuted' : 'fgMuted'} tabular>
                       {watched ? 'ウォッチ中' : `${inst.market === 'JP' ? '東証' : '米国'} ${inst.symbol}`}
                     </Text>
                   }
@@ -104,13 +104,14 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingVertical: Spacing.lg, paddingBottom: Spacing.huge * 2 },
+  scroll: { paddingVertical: Space.s4, paddingBottom: Space.s12 * 2 },
   inner: {
     width: '100%',
     maxWidth: Layout.maxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Layout.screenMargin,
-    gap: Spacing.lg,
+    gap: Space.s4,
   },
-  search: { minHeight: 40, borderRadius: Radius.md, paddingHorizontal: Spacing.md },
+  // SPICA .sp-search
+  search: { height: Size.targetMin, borderRadius: Radius.md, borderWidth: 1, paddingHorizontal: Space.s3 },
 });

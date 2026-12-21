@@ -1,86 +1,64 @@
-# デザイントークン
+# デザイントークン（SPICA）
 
-見た目は Robinhood / Coinbase（ダーク基調・ほぼ黒の背景・鮮やかなシグナル色・数字が主役）、
-トークンの構造は [Coinbase Design System](https://www.coinbase.com/blog/Coinbase-has-open-sourced-its-design-system)（fg / bg / line の役割別、背景は重なるほど明るく）、
-振る舞いの土台は Apple HIG（システムフォント、Dynamic Type、44pt のタップ領域、ライト / ダーク）。
-実体は `src/theme/` にあり、画面からは `useTheme()` と `Text` コンポーネント経由で使う。
+このアプリの見た目と文言は **SPICA**（[spst-tm/design-system](https://github.com/spst-tm/design-system)）に従う。
+SPICA がマスターで、このアプリはそれを取り込む派生先。値を変えたいときは SPICA 側を直し、ここでは `npm update @spst-tm/spica` で取り込む。
 
-## 原則
-1. **ダーク基調。** 既定の外観はダーク（`DefaultAppearance`）。ライトも同じトークン名で用意してあり、`'system'` にすれば OS に従う。
-2. **色は意味にだけ使う。** 有彩色は シグナル色（上昇・下落・押し目到達・押し目接近）と操作色（accent）だけ。背景・文字・線はグレースケール。
-3. **数字が主役。** 価格・変化率は等幅数字。いちばん大きい数字（priceHero）は画面に1つ。
-4. **形は丸く。** 検索欄・チップ・タブバー・主ボタンはピル、カードとボタンは大きめの角丸。
+## 取り込み方
+- `package.json` の `@spst-tm/spica`（`github:spst-tm/design-system`）から `tokens` を読み、`src/theme/` で React Native 用に変換している。`src/theme/` に hex や px を直書きしない。
+- Web の書体は SPICA の指定どおり CSS で読む（`src/app/+html.tsx`）。iOS は Gen Interface JP の TTF を同梱（`assets/fonts/`）。
 
-## カラー（`src/theme/colors.ts`）
-| トークン | 用途 | Dark（既定） | Light |
-| --- | --- | --- | --- |
-| `bg` | 画面 | #0A0B0D | #FFFFFF |
-| `bgElevated` | カード・クイックアクション・検索欄 | #141519 | #F7F8F9 |
-| `bgElevated2` | チップ・タブバー・銘柄アイコン | #1E2025 | #EEF0F3 |
-| `bgElevated3` | 選択中のタブ・押下中 | #2A2D33 | #DEE1E7 |
-| `fg` / `fgMuted` / `fgSubtle` | 文字 / 補足 / さらに弱い補足 | #FFF / #8A919E / #5B616E | #0A0B0D / #5B616E / #9AA0AB |
-| `fgOnColor` | シグナル色の塗りの上の文字 | #0A0B0D | #FFFFFF |
-| `line` / `lineHeavy` | 区切り線 / 枠線 | 灰 16% / 40% | 灰 16% / 40% |
-| `accent` | 操作（選択中タブ・リンク） | #2BD9FE（シアン） | #0067C7 |
-| `gain` | 上昇 | #00D26A | #00A651 |
-| `loss` | 下落 | #FF5A1F（赤橙） | #E5450F |
-| `dipReached` | 押し目に到達（買い場） | #B48CFF（紫） | #7A4DE0 |
-| `dipNear` | 押し目に接近（3% 以内） | #FFC53D（琥珀） | #B57A00 |
-| `*Wash` | 各シグナル色の薄い背景 | 14〜16% | 10〜12% |
+| SPICA | アプリ（`src/theme/`） |
+| --- | --- |
+| `color.dark.*`（kebab-case） | `colors.*`（camelCase。例: `bg-100` → `bg100`、`fg-muted` → `fgMuted`） |
+| `spacing.space-N` | `Space.sN` |
+| `radius.radius-*` | `Radius.xs / sm / md / lg / xl / full` |
+| `size.*` | `Size.controlMd / targetMin / iconMd …` |
+| `motion.*` | `Motion.duration.*`、`Motion.easing.*`（Reanimated の `Easing.bezier` に渡す） |
+| `typography.*` | `Text` の `variant`（`display` `headline` `title` `heading` `body` `bodySm` `label` `caption` `code` `meta`） |
 
-- 押し目の色を上昇・下落と別の色相（紫・琥珀）にして、「値動き」と「買い場」を見分けられるようにしている。
-- 上昇=緑 / 下落=赤橙 が既定（米国式）。日本式（上昇=赤）は `priceChangeSignal(..., 'redUp')` で切り替えられる。
+## このアプリ固有の意味の別名
+SPICA の意味トークンに、株のための名前を付けているだけ（値は SPICA）。
 
-## 文字（`src/theme/typography.ts`）
-サイズと太さは HIG の Dynamic Type（既定サイズ Large）と同じ。行送りは日本語向けに広げている。
-
-| スタイル | サイズ / 行送り | 太さ |
+| 別名 | SPICA | 意味 |
 | --- | --- | --- |
-| largeTitle | 34 / 44 | Bold |
-| title1 | 28 / 36 | Bold |
-| title2 | 22 / 30 | Bold |
-| title3 | 20 / 28 | Semibold |
-| headline | 17 / 24 | Semibold |
-| body | 17 / 24 | Regular |
-| callout | 16 / 23 | Regular |
-| subheadline | 15 / 21 | Regular |
-| footnote | 13 / 19 | Regular |
-| caption1 | 12 / 17 | Regular |
-| caption2 | 11 / 15 | Regular |
+| `gain` / `gainWash` | `success` | 上昇 |
+| `loss` / `lossWash` | `danger` | 下落 |
+| `dipReached` / `dipReachedWash` | `primary` | 押し目に到達（買い場）。いちばん大事な知らせなので主役の色 |
+| `dipNear` / `dipNearWash` | `warning` | 押し目に接近（3% 以内） |
 
-数字専用（すべて等幅数字）: `priceHero` 44/52 Bold（ホームの大きな数字・銘柄詳細の現在値）、`priceLarge` 28/34、`priceRow` 17/22 Semibold、`pricePill` 15/20 Bold（価格ピル）、`change` 13/18 Semibold（▲▼ 変化率）。
-
-フォント（`src/theme/fonts.ts`、どちらも SIL Open Font License で同梱）:
-- **LINE Seed JP**: 日本語と本文。モダンで少し幾何学的な形で、Robinhood / Coinbase の欧文書体と並べても浮かない。太さは 400 / 700 / 800（Semibold 指定は 700 に寄せる）
-- **Inter**: 価格・変化率・銘柄コードなど数字。等幅数字がきれいにそろう
-- カスタムフォントは iOS で fontWeight によるファイルの切り替えをしないため、`Text` が太さ → ファミリー名（例: `LINESeedJP_700Bold`）に変換する。`Text` を通さずに RN の Text を使わないこと
-- 行送りと字間は HIG の値より日本語向けに少し広げている
-- 比較した候補: LINE Seed JP / IBM Plex Sans JP / Zen Kaku Gothic New / Noto Sans JP / M PLUS 1
-
-## 余白・角丸・サイズ（`src/theme/layout.ts`）
-- 余白は 4pt グリッド: `xxs 2 / xs 4 / sm 8 / md 12 / lg 16 / xl 20 / xxl 24 / xxxl 32 / huge 48`
-- 画面左右の余白 16、最小タップ領域 44、銘柄行 72、銘柄アイコン 40、スパークライン 60×28
-- 角丸: `sm 8`（価格ピル）/ `md 12` / `lg 16`（クイックアクション）/ `xl 20`（カード）/ `sheet 28` / `pill`（検索欄・チップ・タブバー）
-- 浮いているタブバーの高さ 64。Web の最大幅 680（中央寄せ）
-- モーション: 150 / 250 / 350ms、バネは跳ねすぎない設定
+## SPICA のルール（このアプリでの守り方）
+- **ダーク専用。** `DefaultAppearance = 'dark'`、Web は `data-theme="dark"`。
+- **primary の塗りは 1 画面に 1 つ。** ウォッチ画面では「銘柄を追加」だけ。ほかの丸ボタンは `fillStrong`。
+- **文字のグレーは 2 段まで**（`fg` → `fgMuted`）。
+- **線と面は半透明**（`line` `fillSubtle` `fillStrong`）。一覧は `surface` の角丸カード（`.sp-ios-group`）。
+- **書体は Gen Interface JP の 400 / 700 / 800 だけ。** 500・600 を指定しても 700 になる。大きな見出し（display・headline）は Display。等幅は Geist Mono。12px 未満は使わない（タブバーのラベルだけ SPICA の `.sp-tabbar` に合わせて 10px）。
+- **数字は等幅**（`tabular-nums`）。価格は `.sp-price-tag`、変化率は `.sp-change`、折れ線は `.sp-sparkline`（64×24、線 1.5）に合わせる。
+- **アイコンは Lucide、線 1.5。** アイコンだけのボタンには `label`（読み上げ用）を必ず付ける。iOS の OS 標準タブバーだけは SF Symbols しか使えないので、Lucide に近い形を選んでいる。
+- **浮く層はガラス。** Web のタブバーは `glass` ＋ `glass-blur`。画面の上部には環境光（`.sp-ambient`）を敷く。
+- **Glow と表現色（spark-*）は UI の状態に使わない。** Glow は AI と達成の瞬間だけ。
+- **文言はやさしく短く。** 「さがす」「まだ」「設定ずみ」など。ボタンは結果を言う。
 
 ## コンポーネント（`src/components/`）
-| 名前 | 内容 | 参考 |
-| --- | --- | --- |
-| `Text` | `variant`（文字スタイル名）と `color`（カラートークン名）を指定する。書体と太さもここで決まる | |
-| `Screen` | 見出し行（左に見出し、右にアイコンボタン）＋スクロール | Coinbase |
-| `IconButton` | 見出し行の丸いアイコンボタン | Coinbase |
-| `QuickActions` | 4つ並びの大きめボタン（銘柄を追加 / 押し目 / リスト / アラート） | Coinbase |
-| `SearchField` | ピル型の検索欄 | Coinbase |
-| `Chips` | 横に並ぶ選択チップ（リスト切り替え、今後は 1D/1W/1M にも） | 両方 |
-| `ListSection` / `ListRow` | 背景に直接置くフラットなリスト、太字のセクション見出し | Robinhood |
-| `InstrumentRow` | 銘柄行: アイコン / 銘柄名・押し目の状態 / スパークライン / 価格ピル・前日比 | 両方 |
-| `InstrumentAvatar` | 銘柄の丸アイコン。押し目到達は紫、接近は琥珀のリング | |
-| `Sparkline` | 小さな折れ線。点線は前日終値 | Robinhood |
-| `PricePill` | 価格ピル。±2% 以上動いた日は塗りつぶし、それ以外は枠線 | Robinhood |
-| `ChangeText` | ▲ 0.87% / ▼ 1.23% | Coinbase |
-| `EmptyState` | データがないときの表示 | |
+| 名前 | SPICA の元 |
+| --- | --- |
+| `Text` | `.text-*`。書体・太さ・色をトークンから決める。アプリの文字はすべてこれを通す |
+| `Icon` | `.sp-icon`（Lucide） |
+| `Screen` | `.sp-ios-nav`（44pt、中央に見出し）＋ `.sp-ambient` |
+| `IconButton` | `.sp-button--ghost --icon` |
+| `QuickActions` | `.sp-actions-row` / `.sp-action`（52 の丸） |
+| `SearchField` | `.sp-search` |
+| `Chips` | `.sp-chips` / `.sp-chip`（選択中は inverse） |
+| `ListSection` / `ListRow` | `.sp-ios-group` / `.sp-list__item` |
+| `InstrumentRow` | ウォレット画面の行（アバター / 名前・状態 / スパークライン / 価格・変化率） |
+| `InstrumentAvatar` | `.sp-avatar`（押し目到達は primary、接近は warning のリング） |
+| `Sparkline` | `.sp-sparkline` |
+| `ChangeText` | `.sp-change` |
+| `PricePill` | 価格を目立たせたい所だけ（淡い地＋枠） |
+| `EmptyState` | `.sp-empty` |
+| `Ambient` | `.sp-ambient` |
 
-タブバー: iOS は OS 標準（iOS 26 では Liquid Glass の浮いたタブバー）、Web は同じ形の浮いたピル型（アイコンのみ、選択中は丸い背景＋accent）。
+## 旧名について
+PR #7 の初版で使っていた名前（`bg` `bgElevated` `accent` `fgSubtle`、文字の `title1` `subheadline` `footnote` など）は、SPICA の値に付け替えて残してある（`@deprecated`）。新しいコードでは SPICA の名前を使う。
+**注意:** `variant="headline"` は SPICA の 36px の見出しになった。行の見出しには `heading`（18px）か `label`（14px 太字）を使う。
 
-設定タブの下部で、カラーと文字のトークンを確認できる。
+設定タブの下部で、色と文字のトークンを確認できる。

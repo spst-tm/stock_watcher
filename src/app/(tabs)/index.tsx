@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Bell, Layers, Plus, Star } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,7 +15,7 @@ import { Text } from '@/components/text';
 import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
 import type { Watch } from '@/lib/types';
 import { sortedLists, unlistedWatches, useWatchState, watchesInList } from '@/lib/watch-store';
-import { Spacing, useTheme } from '@/theme';
+import { Space, useTheme } from '@/theme';
 
 const ALL = 'all';
 const UNLISTED = 'unlisted';
@@ -62,26 +63,22 @@ export default function WatchScreen() {
     <Screen
       title="ウォッチ"
       actions={
-        <IconButton
-          label="アラート"
-          symbol={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
-          onPress={() => router.push('/alerts')}
-        />
+<IconButton label="アラート" icon={Bell} onPress={() => router.push('/alerts')} />
       }>
-      {/* いちばん大きな数字 = 今、買い場の近くにある銘柄の数 */}
-      <View style={styles.hero} accessible>
-        <Text variant="subheadline" color="fgMuted">
+      {/* .sp-balance: いちばん大事な数字 = 今、買い場の近くにある銘柄の数 */}
+      <View style={styles.balance} accessible>
+        <Text variant="caption" color="fgMuted">
           買い場の近くにある銘柄
         </Text>
         <Text variant="priceHero">{reached + near}</Text>
-        <View style={styles.heroMeta}>
-          <Text variant="subheadline" style={{ color: colors.dipReached, fontWeight: '600' }}>
+        <View style={styles.balanceMeta}>
+          <Text variant="change" style={{ color: colors.dipReached }}>
             到達 {reached}
           </Text>
-          <Text variant="subheadline" color="fgSubtle">
+          <Text variant="change" color="fgMuted">
             ・
           </Text>
-          <Text variant="subheadline" style={{ color: colors.dipNear, fontWeight: '600' }}>
+          <Text variant="change" style={{ color: colors.dipNear }}>
             接近 {near}
           </Text>
         </View>
@@ -89,28 +86,18 @@ export default function WatchScreen() {
 
       <QuickActions
         actions={[
-          { id: 'add', label: '銘柄を追加', symbol: { ios: 'plus', android: 'add', web: 'add' }, onPress: addToCurrent },
-          {
-            id: 'list',
-            label: 'リスト編集',
-            symbol: { ios: 'rectangle.stack', android: 'stacks', web: 'stacks' },
-            onPress: () => router.push('/lists'),
-          },
-          {
-            id: 'alert',
-            label: 'アラート',
-            symbol: { ios: 'bell.badge', android: 'notification_add', web: 'notification_add' },
-            onPress: () => router.push('/alerts'),
-          },
+          { id: 'add', label: '銘柄を追加', icon: Plus, primary: true, onPress: addToCurrent },
+          { id: 'list', label: 'リスト編集', icon: Layers, onPress: () => router.push('/lists') },
+          { id: 'alert', label: 'アラート', icon: Bell, onPress: () => router.push('/alerts') },
         ]}
       />
 
-      <SearchField placeholder="銘柄名・コードで追加" onPress={addToCurrent} />
+      <SearchField placeholder="銘柄名・コードでさがす" onPress={addToCurrent} />
 
       {allWatches.length === 0 && lists.length === 0 ? (
         <EmptyState
-          symbol={{ ios: 'star', android: 'star', web: 'star' }}
-          title="ウォッチ中の銘柄はありません"
+          icon={Star}
+          title="ウォッチ中の銘柄はまだありません"
           message="「銘柄を追加」から、買いたい銘柄を登録しましょう。"
         />
       ) : (
@@ -126,6 +113,7 @@ export default function WatchScreen() {
           />
           <ListSection
             title={sectionTitle}
+            meta={`${watches.length} 銘柄`}
             footer={market.error ? `株価を読み込めませんでした: ${market.error}` : '株価はサンプル（モック）です。'}>
             {watches.length === 0 ? <ListRow title="銘柄を追加" detail="＋" onPress={addToCurrent} /> : null}
             {watches.map((w) => {
@@ -156,7 +144,7 @@ function WatchRow({ snap }: { snap: WatchSnapshot }) {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: Spacing.lg, gap: Spacing.xxs },
-  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.xs },
-  lists: { gap: Spacing.md },
+  balance: { alignItems: 'center', paddingTop: Space.s4, gap: Space.s1 },
+  balanceMeta: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
+  lists: { gap: Space.s3 },
 });

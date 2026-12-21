@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { BellRing } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/empty-state';
@@ -9,7 +10,7 @@ import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
 import { AlertKindLabel, evaluateWatchAlerts, type AlertCandidate } from '@/lib/alerts';
 import { formatChangeRate, formatPrice } from '@/lib/format';
 import { useWatchState } from '@/lib/watch-store';
-import { Layout, PressedOpacity, Spacing, useTheme } from '@/theme';
+import { Layout, PressedOpacity, Space, useTheme } from '@/theme';
 
 /**
  * アラート: いまの株価で押し目に到達・接近している銘柄と、急落した銘柄。
@@ -37,7 +38,7 @@ export default function AlertsScreen() {
     <Screen title="アラート">
       {sections.length === 0 ? (
         <EmptyState
-          symbol={{ ios: 'bell.badge', android: 'notifications', web: 'notifications' }}
+          icon={BellRing}
           title="アラートはまだありません"
           message="押し目に到達・接近した銘柄や、急落した銘柄がここに並びます。"
         />
@@ -80,10 +81,10 @@ function AlertRow({ alert, snap }: { alert: AlertCandidate; snap: WatchSnapshot 
       style={({ pressed }) => [styles.row, pressed && { opacity: PressedOpacity }]}>
       <View style={[styles.dot, { backgroundColor: signal }]} />
       <View style={styles.main}>
-        <Text variant="headline" numberOfLines={1}>
+        <Text variant="heading" numberOfLines={1}>
           {instrument.name}
         </Text>
-        <Text variant="footnote" color="fgMuted" tabular numberOfLines={1}>
+        <Text variant="caption" color="fgMuted" tabular numberOfLines={1}>
           {detail}
         </Text>
       </View>
@@ -95,11 +96,12 @@ function AlertRow({ alert, snap }: { alert: AlertCandidate; snap: WatchSnapshot 
 const styles = StyleSheet.create({
   row: {
     minHeight: Layout.instrumentRowHeight,
-    paddingVertical: Spacing.md,
+    paddingHorizontal: Space.s4,
+    paddingVertical: Space.s3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Space.s3,
   },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  main: { flex: 1, gap: Spacing.xxs },
+  main: { flex: 1, gap: Space.s1 },
 });

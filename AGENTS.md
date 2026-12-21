@@ -39,3 +39,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Design system: SPICA
+
+このアプリの見た目と文言は SPICA（https://github.com/spst-tm/design-system）に従う。SPICA がマスターで、このアプリは派生先。詳細は `docs/design-tokens.md`。
+
+- 色・余白・角丸・時間は `src/theme/`（SPICA の tokens から作る）だけを使う。hex や px を直書きしない（1px の線は例外）。
+- 色は意味トークン（`bg100` `surface` `fg` `fgMuted` `line` `lineStrong` `primary` `danger` `success` `warning` と各 `*Wash`、`fillSubtle` `fillStrong`）か、株の別名（`gain` `loss` `dipReached` `dipNear`）。
+- `primary` の塗りは 1 画面に 1 つ。文字のグレーは `fg` と `fgMuted` の 2 段まで。
+- 文字は `Text` の `variant`（`display` `headline` `title` `heading` `body` `bodySm` `label` `caption` `code` `meta`）。太さは 400 / 700 / 800 だけ。数字は `tabular`。
+- アイコンは Lucide（`lucide-react-native`、strokeWidth 1.5）。アイコンだけのボタンには読み上げ用のラベル。
+- アプリはダーク専用。Glow と表現色は UI の状態に使わない。
+- 文言はやさしく短く。ボタンは結果を言う。取り消せる操作は確認せず「元に戻す」を出す。

@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { Check } from 'lucide-react-native';
 
 import { ChangeText } from '@/components/change-text';
 import { ActionRow, FieldRow, Segmented, SegmentedRow, TextArea } from '@/components/form';
@@ -21,7 +21,7 @@ import {
   updateWatchState,
   useWatchState,
 } from '@/lib/watch-store';
-import { Layout, PressedOpacity, Spacing, useTheme, type ColorToken } from '@/theme';
+import { Layout, PressedOpacity, Size, Space, useTheme, type ColorToken } from '@/theme';
 
 const priorityOptions: { value: Priority; label: string }[] = [
   { value: 'high', label: '高' },
@@ -41,7 +41,7 @@ export default function WatchDetailScreen() {
 
   if (!watch || !instrument) {
     return (
-      <View style={[styles.missing, { backgroundColor: colors.bg }]}>
+      <View style={[styles.missing, { backgroundColor: colors.bg100 }]}>
         <Stack.Screen options={{ title: '' }} />
         <Text variant="body" color="fgMuted">
           この銘柄はウォッチから外されています。
@@ -85,15 +85,15 @@ export default function WatchDetailScreen() {
   else if (orderIssues.length > 0) dipFooter = `${orderIssues.join('・')}段目が上の段より高い価格になっています。`;
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: instrument.name }} />
       <View style={styles.inner}>
         {/* 現在値 */}
         <View style={styles.hero}>
-          <Text variant="subheadline" color="fgMuted" tabular>
+          <Text variant="bodySm" color="fgMuted" tabular>
             {instrument.market === 'JP' ? '東証' : '米国'} {instrument.symbol}
           </Text>
-          <Text variant="title1" numberOfLines={2}>
+          <Text variant="title" numberOfLines={2}>
             {instrument.name}
           </Text>
           {quote ? (
@@ -107,7 +107,7 @@ export default function WatchDetailScreen() {
             </Text>
           )}
           {high52 != null ? (
-            <Text variant="footnote" color="fgMuted" tabular>
+            <Text variant="caption" color="fgMuted" tabular>
               52週高値 {formatPrice(high52, currency)}
               {quote ? `（高値から ${formatChangeRate(quote.price / high52 - 1)}）` : ''}
             </Text>
@@ -177,7 +177,7 @@ export default function WatchDetailScreen() {
         </ListSection>
 
         <ListSection>
-          <ActionRow title="ウォッチから外す" color="loss" align="center" onPress={remove} />
+          <ActionRow title="ウォッチから外す" color="danger" align="center" onPress={remove} />
         </ListSection>
       </View>
     </ScrollView>
@@ -188,7 +188,7 @@ const statusColor: Record<ResolvedDip['displayStatus'], ColorToken> = {
   pending: 'fgMuted',
   reached: 'fg',
   bought: 'fgMuted',
-  skipped: 'fgSubtle',
+  skipped: 'fgMuted',
 };
 
 function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; currency: Currency; basePrice: number | null; onPress: () => void }) {
@@ -211,26 +211,26 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.dipRow, pressed && { opacity: PressedOpacity }]}>
       <View style={styles.dipStep}>
-        <Text variant="footnote" color="fgMuted">
+        <Text variant="caption" color="fgMuted">
           {dip.step}段目
         </Text>
       </View>
       <View style={styles.dipMain}>
         <Text
-          variant="headline"
+          variant="heading"
           tabular
-          style={done ? { color: colors.fgSubtle, textDecorationLine: dip.displayStatus === 'skipped' ? 'line-through' : 'none' } : undefined}>
+          style={done ? { color: colors.fgMuted, textDecorationLine: dip.displayStatus === 'skipped' ? 'line-through' : 'none' } : undefined}>
           {dip.targetPrice != null ? formatPrice(dip.targetPrice, currency) : '—'}
         </Text>
         {detail ? (
-          <Text variant="footnote" color="fgMuted" tabular numberOfLines={1}>
+          <Text variant="caption" color="fgMuted" tabular numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
       </View>
       <View style={styles.dipRight}>
         {signal ? <View style={[styles.dot, { backgroundColor: signal }]} /> : null}
-        <Text variant="subheadline" color={statusColor[dip.displayStatus]} tabular style={{ fontWeight: signal ? '600' : '400' }}>
+        <Text variant="bodySm" color={statusColor[dip.displayStatus]} tabular style={{ fontWeight: signal ? '600' : '400' }}>
           {right}
         </Text>
       </View>
@@ -249,7 +249,7 @@ function CheckRow({ title, checked, onPress }: { title: string; checked: boolean
       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Text>
-      {checked ? <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={18} tintColor={colors.accent} /> : null}
+      {checked ? <Check size={Size.iconMd} color={colors.primary} strokeWidth={1.5} /> : null}
     </Pressable>
   );
 }
@@ -311,33 +311,35 @@ function NoteField({ watchId, note }: { watchId: string; note: string | null }) 
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingVertical: Spacing.lg, paddingBottom: Spacing.huge * 2 },
+  scroll: { paddingVertical: Space.s4, paddingBottom: Space.s12 * 2 },
   inner: {
     width: '100%',
     maxWidth: Layout.maxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Layout.screenMargin,
-    gap: Spacing.xxl,
+    gap: Space.s6,
   },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  hero: { gap: Spacing.xs },
-  heroPrice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.xs },
+  hero: { gap: Space.s1 },
+  heroPrice: { flexDirection: 'row', alignItems: 'center', gap: Space.s3, marginTop: Space.s1 },
   dipRow: {
     minHeight: Layout.instrumentRowHeight,
-    paddingVertical: Spacing.md,
+    paddingHorizontal: Space.s4,
+    paddingVertical: Space.s3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Space.s3,
   },
   dipStep: { width: 44 },
-  dipMain: { flex: 1, gap: Spacing.xxs },
-  dipRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  dipMain: { flex: 1, gap: Space.s1 },
+  dipRight: { flexDirection: 'row', alignItems: 'center', gap: Space.s2 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   checkRow: {
     minHeight: Layout.rowMinHeight,
-    paddingVertical: Spacing.md,
+    paddingHorizontal: Space.s4,
+    paddingVertical: Space.s3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Space.s3,
   },
 });

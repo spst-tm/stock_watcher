@@ -28,18 +28,18 @@
       "name": "Stock Watcher",
       "shortName": "Stock Watcher",
       "lang": "ja",
-      "backgroundColor": "#0A0B0D"
+      "backgroundColor": "#0a0b0f"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0A0B0D",
+          "backgroundColor": "#0a0b0f",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
           "dark": {
-            "backgroundColor": "#0A0B0D",
+            "backgroundColor": "#0a0b0f",
             "image": "./assets/images/splash-icon.png"
           }
         }

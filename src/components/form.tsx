@@ -1,11 +1,11 @@
 /**
- * 入力まわりの部品（テキスト入力・セグメント・ボタン）。見た目はデザイントークンだけで決める。
+ * 入力まわりの部品（テキスト入力・セグメント・ボタン）。見た目は SPICA のトークンだけで決める。
  */
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from '@/components/text';
-import { fontFamilyFor, Layout, PressedOpacity, Radius, Spacing, TextStyles, useTheme, type ColorToken } from '@/theme';
+import { fontFor, Layout, PressedOpacity, Radius, Space, TextStyles, useTheme, type ColorToken } from '@/theme';
 
 type FieldRowProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -22,8 +22,8 @@ export function FieldRow({ label, unit, ...input }: FieldRowProps) {
         {label}
       </Text>
       <TextInput
-        placeholderTextColor={colors.fgSubtle}
-        style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined), fontVariant: ['tabular-nums'] }]}
+        placeholderTextColor={colors.fgMuted}
+        style={[styles.input, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400'), fontVariant: ['tabular-nums'] }]}
         accessibilityLabel={label}
         {...input}
       />
@@ -42,8 +42,8 @@ export function TextArea(props: Omit<TextInputProps, 'style' | 'multiline'>) {
   return (
     <TextInput
       multiline
-      placeholderTextColor={colors.fgSubtle}
-      style={[styles.textArea, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
+      placeholderTextColor={colors.fgMuted}
+      style={[styles.textArea, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400') }]}
       {...props}
     />
   );
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.segmented, { backgroundColor: colors.bgElevated2 }]}>
+      style={[styles.segmented, { backgroundColor: colors.fillSubtle }]}>
       {options.map((opt) => {
         const selected = opt.value === value;
         return (
@@ -72,8 +72,8 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(opt.value)}
-            style={[styles.segment, selected && { backgroundColor: colors.bgElevated3 }]}>
-            <Text variant="footnote" style={{ fontWeight: selected ? '600' : '400' }} numberOfLines={1}>
+            style={[styles.segment, selected && { backgroundColor: colors.fillStrong }]}>
+            <Text variant="caption" style={{ fontWeight: selected ? '600' : '400' }} numberOfLines={1}>
               {opt.label}
             </Text>
           </Pressable>
@@ -91,14 +91,14 @@ export function SegmentedRow({ children }: { children: ReactNode }) {
 type ActionRowProps = {
   title: string;
   onPress: () => void;
-  /** 既定は accent（操作色）。削除は loss */
+  /** 既定は primary（操作色）。削除は loss */
   color?: ColorToken;
   disabled?: boolean;
   align?: 'left' | 'center';
 };
 
 /** リスト内のボタン行（「押し目を追加」「削除」など） */
-export function ActionRow({ title, onPress, color = 'accent', disabled, align = 'left' }: ActionRowProps) {
+export function ActionRow({ title, onPress, color = 'primary', disabled, align = 'left' }: ActionRowProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -113,40 +113,11 @@ export function ActionRow({ title, onPress, color = 'accent', disabled, align = 
   );
 }
 
-type PillButtonProps = {
-  title: string;
-  onPress: () => void;
-  variant?: 'filled' | 'tinted';
-  disabled?: boolean;
-};
-
-/** 角丸のボタン（画面上部の「銘柄を追加」など） */
-export function PillButton({ title, onPress, variant = 'tinted', disabled }: PillButtonProps) {
-  const { colors } = useTheme();
-  const filled = variant === 'filled';
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: filled ? colors.accent : colors.bgElevated2 },
-        pressed && { opacity: PressedOpacity },
-        disabled && { opacity: 0.4 },
-      ]}>
-      <Text variant="subheadline" style={{ color: filled ? colors.fgOnColor : colors.accent, fontWeight: '600' }}>
-        {title}
-      </Text>
-    </Pressable>
-  );
-}
-
 /** ナビゲーションバーのテキストボタン（保存・完了など） */
 export function HeaderTextButton({ title, onPress, bold, disabled }: { title: string; onPress: () => void; bold?: boolean; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.headerButton, (pressed || disabled) && { opacity: PressedOpacity }]}>
-      <Text variant="body" color="accent" style={{ fontWeight: bold ? '600' : '400' }}>
+      <Text variant="body" color="primary" style={{ fontWeight: bold ? '700' : '400' }}>
         {title}
       </Text>
     </Pressable>
@@ -156,30 +127,24 @@ export function HeaderTextButton({ title, onPress, bold, disabled }: { title: st
 const styles = StyleSheet.create({
   row: {
     minHeight: Layout.rowMinHeight,
-    paddingVertical: Spacing.md,
+    paddingHorizontal: Space.s4,
+    paddingVertical: Space.s3,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Space.s3,
   },
   label: { flexShrink: 0 },
   input: { flex: 1, minWidth: 0, textAlign: 'right', padding: 0, minHeight: 22 },
-  textArea: { minHeight: 88, paddingVertical: Spacing.md, paddingHorizontal: 0, textAlignVertical: 'top' },
+  textArea: { minHeight: 96, paddingVertical: Space.s3, paddingHorizontal: Space.s4, textAlignVertical: 'top' },
   segmented: { flexDirection: 'row', borderRadius: Radius.md, padding: 2, gap: 2 },
   segment: {
     flex: 1,
     minHeight: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Radius.md - 2,
-    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Space.s2,
   },
-  segmentedRow: { paddingVertical: Spacing.sm },
-  pill: {
-    minHeight: 34,
-    paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerButton: { paddingHorizontal: Spacing.xs, minHeight: Layout.minTouchTarget, justifyContent: 'center' },
+  segmentedRow: { paddingHorizontal: Space.s4, paddingVertical: Space.s3 },
+  headerButton: { paddingHorizontal: Space.s1, minHeight: Layout.minTouchTarget, justifyContent: 'center' },
 });

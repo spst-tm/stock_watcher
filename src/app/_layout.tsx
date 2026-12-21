@@ -21,9 +21,9 @@ export default function RootLayout() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.accent,
-      background: colors.bg,
-      card: colors.bgElevated,
+      primary: colors.primary,
+      background: colors.bg100,
+      card: colors.surface,
       text: colors.fg,
       border: colors.line,
     },
@@ -35,11 +35,11 @@ export default function RootLayout() {
       {/* タブの上に、銘柄詳細（プッシュ）と検索・編集（モーダル）を重ねる */}
       <Stack
         screenOptions={{
-          headerTintColor: colors.accent,
+          headerTintColor: colors.primary,
           headerBackButtonDisplayMode: 'minimal',
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.bg },
-          contentStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: colors.bg100 },
+          contentStyle: { backgroundColor: colors.bg100 },
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'ウォッチ' }} />
         <Stack.Screen name="watch/[id]/index" options={{ title: '' }} />

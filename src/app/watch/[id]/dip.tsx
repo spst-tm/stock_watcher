@@ -19,7 +19,7 @@ import {
   updateWatchStateWith,
   useWatchState,
 } from '@/lib/watch-store';
-import { Layout, Spacing, useTheme } from '@/theme';
+import { Layout, Space, useTheme } from '@/theme';
 
 type EditableKind = 'price' | 'drawdown_pct';
 
@@ -99,7 +99,7 @@ export default function DipEditScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
           title: `${step}段目の押し目`,
@@ -108,7 +108,7 @@ export default function DipEditScreen() {
         }}
       />
       <View style={styles.inner}>
-        <Text variant="subheadline" color="fgMuted">
+        <Text variant="bodySm" color="fgMuted">
           {instrument.name}
           {price != null ? `・現在 ${formatPrice(price, currency)}` : ''}
         </Text>
@@ -186,7 +186,7 @@ export default function DipEditScreen() {
 
         {level ? (
           <ListSection>
-            <ActionRow title="この段を削除" color="loss" align="center" onPress={remove} />
+            <ActionRow title="この段を削除" color="danger" align="center" onPress={remove} />
           </ListSection>
         ) : null}
       </View>
@@ -195,12 +195,12 @@ export default function DipEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingVertical: Spacing.lg, paddingBottom: Spacing.huge * 2 },
+  scroll: { paddingVertical: Space.s4, paddingBottom: Space.s12 * 2 },
   inner: {
     width: '100%',
     maxWidth: Layout.maxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Layout.screenMargin,
-    gap: Spacing.xxl,
+    gap: Space.s6,
   },
 });

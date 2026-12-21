@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { ChevronDown, ChevronUp, Trash2, type LucideIcon } from 'lucide-react-native';
 
 import { ActionRow, HeaderTextButton } from '@/components/form';
 import { ListSection } from '@/components/list';
@@ -19,7 +19,7 @@ import {
   useWatchState,
   watchesInList,
 } from '@/lib/watch-store';
-import { fontFamilyFor, Layout, PressedOpacity, Spacing, TextStyles, useTheme } from '@/theme';
+import { fontFor, Layout, PressedOpacity, Size, Space, TextStyles, useTheme } from '@/theme';
 
 /** リスト（カテゴリ）の作成・名前変更・並べ替え・削除 */
 export default function ListsScreen() {
@@ -34,7 +34,7 @@ export default function ListsScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerRight: () => <HeaderTextButton title="完了" bold onPress={() => router.back()} /> }} />
       <View style={styles.inner}>
         <ListSection title="リスト" footer="名前をタップして変更できます。リストを消しても、銘柄の押し目設定は残ります。">
@@ -57,10 +57,10 @@ export default function ListsScreen() {
               onSubmitEditing={add}
               maxLength={MaxListNameLength}
               placeholder="例: 高配当、米国テック"
-              placeholderTextColor={colors.fgSubtle}
+              placeholderTextColor={colors.fgMuted}
               returnKeyType="done"
               accessibilityLabel="新しいリストの名前"
-              style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
+              style={[styles.input, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400') }]}
             />
           </View>
           <ActionRow title="＋ リストを作成" onPress={add} disabled={!newName.trim()} />
@@ -87,7 +87,7 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
     if (ok) updateWatchState((s) => deleteList(s, list.id));
   };
 
-  const iconButton = (label: string, symbol: { ios: string; web: string }, onPress: () => void, disabled = false, tint = colors.accent) => (
+  const iconButton = (label: string, Icon: LucideIcon, onPress: () => void, disabled = false, tint = colors.fg) => (
     <Pressable
       onPress={onPress}
       disabled={disabled}
@@ -95,11 +95,7 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
       accessibilityLabel={label}
       hitSlop={6}
       style={({ pressed }) => [styles.iconButton, (pressed || disabled) && { opacity: disabled ? 0.25 : PressedOpacity }]}>
-      <SymbolView
-        name={{ ios: symbol.ios as never, android: symbol.web as never, web: symbol.web as never }}
-        size={20}
-        tintColor={tint}
-      />
+      <Icon size={Size.iconMd} color={tint} strokeWidth={1.5} />
     </Pressable>
   );
 
@@ -112,30 +108,32 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
         onSubmitEditing={commit}
         maxLength={MaxListNameLength}
         accessibilityLabel={`${list.name}の名前`}
-        style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
+        style={[styles.input, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400') }]}
       />
-      {iconButton('上へ', { ios: 'chevron.up', web: 'keyboard_arrow_up' }, () => updateWatchState((s) => moveList(s, list.id, -1)), isFirst)}
-      {iconButton('下へ', { ios: 'chevron.down', web: 'keyboard_arrow_down' }, () => updateWatchState((s) => moveList(s, list.id, 1)), isLast)}
-      {iconButton('削除', { ios: 'trash', web: 'delete' }, remove, false, colors.loss)}
+      {iconButton('上へ', ChevronUp, () => updateWatchState((s) => moveList(s, list.id, -1)), isFirst)}
+      {iconButton('下へ', ChevronDown, () => updateWatchState((s) => moveList(s, list.id, 1)), isLast)}
+      {iconButton('削除', Trash2, remove, false, colors.loss)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingVertical: Spacing.lg, paddingBottom: Spacing.huge * 2 },
+  scroll: { paddingVertical: Space.s4, paddingBottom: Space.s12 * 2 },
   inner: {
     width: '100%',
     maxWidth: Layout.maxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Layout.screenMargin,
-    gap: Spacing.xxl,
+    gap: Space.s6,
   },
   row: {
     minHeight: Layout.rowMinHeight,
-    paddingVertical: Spacing.xs,
+    paddingLeft: Space.s4,
+    paddingRight: Space.s2,
+    paddingVertical: Space.s1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.xs,
+    gap: Space.s1,
   },
   input: { flex: 1, minWidth: 0, padding: 0, minHeight: 36 },
   iconButton: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
