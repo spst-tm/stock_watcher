@@ -42,3 +42,6 @@ example
 /ios
 /android
 .env
+
+# SPICA から写す（scripts/copy-spica-swift.mjs）
+targets/widget/SpicaTokens.swift

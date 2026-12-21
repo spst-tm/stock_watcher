@@ -13,6 +13,7 @@ import { Screen } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
 import { Text } from '@/components/text';
 import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
+import { useWidgetSync } from '@/hooks/use-widget-sync';
 import type { Watch } from '@/lib/types';
 import { sortedLists, unlistedWatches, useWatchState, watchesInList } from '@/lib/watch-store';
 import { Space, useTheme } from '@/theme';
@@ -27,6 +28,8 @@ export default function WatchScreen() {
   const { colors } = useTheme();
   const state = useWatchState();
   const { snapshots, market } = useWatchSnapshots(state);
+  // iPhone のホーム画面・Mac のウィジェットにも同じ内容を渡す
+  useWidgetSync(snapshots, market.loading);
   const [selected, setSelected] = useState(ALL);
 
   const lists = sortedLists(state);
