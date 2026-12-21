@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { DipLevel, Instrument, Watch, Watchlist, WatchlistEntry } from '../types';
+import type { DipLevel, Instrument, Market, Watch, Watchlist, WatchlistEntry } from '../types';
 import { emptyState, type WatchState } from './state';
 
 // ---------------------------------------------------------------------------
@@ -182,15 +182,21 @@ export async function fetchRemoteState(client: SupabaseClient): Promise<WatchSta
  * 端末内のデータの銘柄を、Supabase の銘柄マスタの ID に付け替える（市場とコードで照合）。
  * 見つからない銘柄のウォッチは外す。
  */
-export async function remapInstruments(client: SupabaseClient, state: WatchState): Promise<{ state: WatchState; dropped: string[] }> {
-  const local = Object.values(state.instruments);
+/** 市場とコードで銘柄マスタを引く（キーは「市場:コード」） */
+export async function findInstruments(client: SupabaseClient, items: { market: Market; symbol: string }[]): Promise<Map<string, InstrumentRow>> {
   const found = new Map<string, InstrumentRow>();
   for (const market of ['JP', 'US'] as const) {
-    const symbols = local.filter((i) => i.market === market).map((i) => i.symbol);
+    const symbols = [...new Set(items.filter((i) => i.market === market).map((i) => i.symbol))];
     if (!symbols.length) continue;
     const rows = check(await client.from('instruments').select('id, market, symbol, name, currency').eq('market', market).in('symbol', symbols)) as InstrumentRow[];
     for (const r of rows) found.set(`${r.market}:${r.symbol}`, r);
   }
+  return found;
+}
+
+export async function remapInstruments(client: SupabaseClient, state: WatchState): Promise<{ state: WatchState; dropped: string[] }> {
+  const local = Object.values(state.instruments);
+  const found = await findInstruments(client, local);
   const idMap = new Map<string, InstrumentRow>();
   for (const i of local) {
     const r = found.get(`${i.market}:${i.symbol}`);
