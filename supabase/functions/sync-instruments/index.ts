@@ -3,13 +3,13 @@
  *
  * POST { "market": "JP" | "US" }
  *
- * 日本株: J-Quants /equities/master（プライム・スタンダード・グロース）
+ * 日本株: JPX「東証上場銘柄一覧」（公式・無料。プライム・スタンダード・グロース・ETF・REIT）
  * 米国株: Finnhub /stock/symbol（主要取引所の普通株・ETF・ADR）
  * 一覧から消えた銘柄は is_active = false にする（ウォッチ済みのデータは残す）。
  */
 import { checkIngestSecret, json, requireEnv } from '../_shared/auth.ts';
+import { fetchJpxListed } from '../_shared/jpx.ts';
 import { createServiceClient, upsertInstruments, withRun } from '../_shared/db.ts';
-import { createJQuantsClient, normalizeJQuantsMaster } from '../_shared/jquants.ts';
 import { createFinnhubClient, normalizeFinnhubSymbol } from '../_shared/finnhub.ts';
 import { type InstrumentRow, type Market } from '../_shared/types.ts';
 
@@ -59,9 +59,8 @@ Deno.serve(async (req) => {
   }
 });
 
-async function fetchJapan(): Promise<InstrumentRow[]> {
-  const jq = createJQuantsClient({ apiKey: requireEnv('JQUANTS_API_KEY') });
-  return (await jq.master()).map(normalizeJQuantsMaster).filter((r): r is InstrumentRow => r != null);
+function fetchJapan(): Promise<InstrumentRow[]> {
+  return fetchJpxListed({ url: Deno.env.get('JPX_LISTED_URL') || undefined });
 }
 
 async function fetchUs(): Promise<InstrumentRow[]> {

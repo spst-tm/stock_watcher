@@ -3,14 +3,17 @@
  *
  * POST { "market": "JP" | "US", "backfillLimit"?: number }
  *
- * 日本株（J-Quants）
- *   1. 保存済みの最新日の翌日〜今日（最大10営業日）を日付指定で取得（1日あたり全銘柄が数リクエストで取れる）
+ * 日本株（既定: Yahoo Finance、無料・キー不要）
+ *   1. 銘柄ごとに直近1か月の日足を取得して保存（取りこぼしも埋まる）
+ *   2. 履歴が無い銘柄と、期間中に分割・併合があった銘柄は過去2年分を取り直す
+ * 日本株（JP_PRICE_SOURCE=jquants のとき: J-Quants、Light 以上の有料プラン向け）
+ *   1. 保存済みの最新日の翌日〜今日（最大14日）を日付指定で取得（1日あたり全銘柄が数リクエストで取れる）
  *   2. ウォッチされている銘柄だけ保存。調整係数が1以外（分割・併合）の銘柄は履歴を取り直す
  *   3. 履歴が無い銘柄は過去約400日分を銘柄指定で取得
- * 米国株（Finnhub + 任意で Tiingo）
+ * 米国株（Finnhub ＋ 履歴は Tiingo か Yahoo Finance）
  *   1. 引け後の /quote を当日の日足として保存
  *   2. 前日終値が保存済みの値と大きくずれたら分割とみなし、履歴を取り直す
- *   3. TIINGO_API_KEY があれば、履歴が無い銘柄の過去約400日分を取得
+ *   3. 履歴が無い銘柄の過去約400日分を取得（TIINGO_API_KEY があれば Tiingo、無ければ Yahoo Finance）
  */
 import { checkIngestSecret, json, requireEnv } from '../_shared/auth.ts';
 import {
@@ -26,7 +29,8 @@ import { createDeadline } from '../_shared/http.ts';
 import { createJQuantsClient, normalizeJQuantsBar, toJQuantsCode } from '../_shared/jquants.ts';
 import { createFinnhubClient, quoteToDailyBar } from '../_shared/finnhub.ts';
 import { createTiingoClient, normalizeTiingoPrice } from '../_shared/tiingo.ts';
-import { type DailyBarRow, type Market } from '../_shared/types.ts';
+import { createYahooClient, normalizeYahooChart, toYahooTicker } from '../_shared/yahoo.ts';
+import { type DailyBarRow, type Market, type TargetInstrument } from '../_shared/types.ts';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** 移動平均（200日）と直近高値の計算に足りる日数 */
@@ -66,7 +70,78 @@ Deno.serve(async (req) => {
 async function ingestJapan(db: SupabaseClient, backfillLimit: number): Promise<Record<string, unknown>> {
   const targets = await getWatchedInstruments(db, 'JP');
   if (targets.length === 0) return { market: 'JP', targets: 0 };
+  return Deno.env.get('JP_PRICE_SOURCE') === 'jquants'
+    ? await ingestJapanJQuants(db, targets, backfillLimit)
+    : await ingestJapanYahoo(db, targets, backfillLimit);
+}
 
+/** Yahoo Finance: 銘柄ごとに取る。履歴が必要な銘柄を先に回す */
+async function ingestJapanYahoo(
+  db: SupabaseClient,
+  targets: TargetInstrument[],
+  backfillLimit: number,
+): Promise<Record<string, unknown>> {
+  const yahoo = createYahooClient({ perMinute: Number(Deno.env.get('YAHOO_RATE_PER_MINUTE') ?? 30) });
+  const deadline = createDeadline(TIME_BUDGET_MS);
+  const ordered = [...targets].sort((a, b) => Number(!!a.history_synced_at) - Number(!!b.history_synced_at));
+
+  let rows = 0;
+  let backfills = 0;
+  const backfilled: string[] = [];
+  const splits: string[] = [];
+  const skipped: string[] = [];
+  const failed: string[] = [];
+  for (const t of ordered) {
+    if (deadline.exceeded()) {
+      skipped.push(t.symbol);
+      continue;
+    }
+    try {
+      const ticker = toYahooTicker('JP', t.symbol);
+      let wantHistory = !t.history_synced_at && backfills < backfillLimit;
+      let chart = await yahoo.dailyChart(ticker, wantHistory ? '2y' : '1mo');
+      if (!chart) {
+        skipped.push(t.symbol);
+        continue;
+      }
+      let { bars, splitDates } = normalizeYahooChart(chart);
+      // 分割・併合があったら、調整済みの過去分で上書きする
+      if (!wantHistory && splitDates.length > 0) {
+        splits.push(t.symbol);
+        wantHistory = true;
+        chart = await yahoo.dailyChart(ticker, '2y');
+        if (chart) ({ bars } = normalizeYahooChart(chart));
+      }
+      rows += await upsertDailyBars(db, bars.map((b) => ({ instrument_id: t.id, ...b })));
+      if (wantHistory) {
+        backfills++;
+        backfilled.push(t.id);
+      }
+    } catch (err) {
+      // 1銘柄の失敗で全体を止めない
+      console.error(`yahoo JP:${t.symbol}`, err);
+      failed.push(t.symbol);
+    }
+  }
+  await setHistorySynced(db, backfilled, true);
+  return {
+    market: 'JP',
+    source: 'yahoo',
+    targets: targets.length,
+    rows,
+    backfilled: backfilled.length,
+    splits,
+    skipped,
+    failed,
+  };
+}
+
+/** J-Quants（有料プラン向け）: 日付指定でまとめて取る */
+async function ingestJapanJQuants(
+  db: SupabaseClient,
+  targets: TargetInstrument[],
+  backfillLimit: number,
+): Promise<Record<string, unknown>> {
   const jq = createJQuantsClient({
     apiKey: requireEnv('JQUANTS_API_KEY'),
     perMinute: Number(Deno.env.get('JQUANTS_RATE_PER_MINUTE') ?? 55),
@@ -119,6 +194,7 @@ async function ingestJapan(db: SupabaseClient, backfillLimit: number): Promise<R
 
   return {
     market: 'JP',
+    source: 'jquants',
     targets: targets.length,
     dates,
     rows: rows.length,
@@ -166,25 +242,31 @@ async function ingestUs(db: SupabaseClient, backfillLimit: number): Promise<Reco
   }
   await upsertDailyBars(db, rows);
 
-  // 3. 履歴（Tiingo のキーがあるときだけ）
+  // 3. 履歴（Tiingo のキーがあれば Tiingo、無ければ Yahoo Finance）
+  const yahoo = tiingo ? null : createYahooClient({ perMinute: Number(Deno.env.get('YAHOO_RATE_PER_MINUTE') ?? 30) });
+  const today = dateIn(NEW_YORK);
   const backfilled: string[] = [];
+  const failed: string[] = [];
   let backfilledRows = 0;
-  if (tiingo) {
-    const today = dateIn(NEW_YORK);
-    const needHistory = targets.filter((t) => !t.history_synced_at || split.has(t.id)).slice(0, backfillLimit);
-    for (const t of needHistory) {
-      if (deadline.exceeded()) break;
-      const prices = await tiingo.dailyPrices(t.symbol, addDays(today, -HISTORY_DAYS), today);
-      backfilledRows += await upsertDailyBars(
-        db,
-        prices.map((p) => ({ instrument_id: t.id, ...normalizeTiingoPrice(p) })),
-      );
+  const needHistory = targets.filter((t) => !t.history_synced_at || split.has(t.id)).slice(0, backfillLimit);
+  for (const t of needHistory) {
+    if (deadline.exceeded()) break;
+    try {
+      let bars: DailyBarRow[] = [];
+      if (tiingo) {
+        bars = (await tiingo.dailyPrices(t.symbol, addDays(today, -HISTORY_DAYS), today)).map(normalizeTiingoPrice);
+      } else {
+        const chart = await yahoo!.dailyChart(toYahooTicker('US', t.symbol), '2y');
+        bars = chart ? normalizeYahooChart(chart).bars : [];
+      }
+      backfilledRows += await upsertDailyBars(db, bars.map((b) => ({ instrument_id: t.id, ...b })));
       backfilled.push(t.id);
+    } catch (err) {
+      console.error(`history US:${t.symbol}`, err);
+      failed.push(t.symbol);
     }
-    await setHistorySynced(db, backfilled, true);
-  } else if (split.size > 0) {
-    console.warn(`split suspected but TIINGO_API_KEY is not set: ${[...split].join(',')}`);
   }
+  await setHistorySynced(db, backfilled, true);
 
   return {
     market: 'US',
@@ -194,6 +276,7 @@ async function ingestUs(db: SupabaseClient, backfillLimit: number): Promise<Reco
     splits: split.size,
     backfilled: backfilled.length,
     backfilledRows,
-    historySource: tiingo ? 'tiingo' : 'none',
+    failed,
+    historySource: tiingo ? 'tiingo' : 'yahoo',
   };
 }

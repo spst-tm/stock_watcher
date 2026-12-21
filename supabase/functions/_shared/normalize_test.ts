@@ -5,6 +5,9 @@ import { normalizeFinnhubNews, normalizeFinnhubSymbol, quoteToDailyBar } from '.
 import { normalizeTiingoPrice, toTiingoTicker } from './tiingo.ts';
 import { buildJapaneseNewsQuery, parseGoogleNewsRss } from './google-news.ts';
 import { createDeadline, fetchWithRetry, HttpError } from './http.ts';
+import { normalizeYahooChart, toYahooTicker } from './yahoo.ts';
+import { jpxSegmentToExchange, parseJpxListedXls } from './jpx.ts';
+import * as XLSX from 'xlsx';
 
 Deno.test('dates', () => {
   assertEquals(addDays('2026-12-31', 1), '2027-01-01');
@@ -175,4 +178,58 @@ Deno.test('fetchWithRetry は 429 をやり直し、404 はすぐ投げる', asy
     assertEquals((err as Error).message.includes('secret'), false);
   }
   assertEquals(createDeadline(0).exceeded(), true);
+});
+
+Deno.test('Yahoo Finance チャート → 日足（取引所の現地日付、終値なしは捨てる）', () => {
+  assertEquals(toYahooTicker('JP', '7203'), '7203.T');
+  assertEquals(toYahooTicker('US', 'BRK.B'), 'BRK-B');
+  // 09:00 JST = 00:00 UTC
+  const d17 = Date.UTC(2026, 11, 17, 0, 0) / 1000;
+  const d18 = Date.UTC(2026, 11, 18, 0, 0) / 1000;
+  const d18late = Date.UTC(2026, 11, 18, 6, 0) / 1000;
+  const result = normalizeYahooChart({
+    meta: { symbol: '7203.T', currency: 'JPY', exchangeTimezoneName: 'Asia/Tokyo' },
+    timestamp: [d17 - 86400, d17, d18, d18late],
+    indicators: {
+      quote: [{
+        open: [null, 2800, 2850, 2850],
+        high: [null, 2860, 2900, 2910],
+        low: [null, 2790, 2840, 2840],
+        close: [null, 2845.0000001, 2880, 2895],
+        volume: [null, 100, 200, 300],
+      }],
+    },
+    events: { splits: { [d17]: { date: d17, numerator: 5, denominator: 1 } } },
+  });
+  assertEquals(result.bars, [
+    { date: '2026-12-17', open: 2800, high: 2860, low: 2790, close: 2845, volume: 100 },
+    // 同じ日付が2本あれば後の行
+    { date: '2026-12-18', open: 2850, high: 2910, low: 2840, close: 2895, volume: 300 },
+  ]);
+  assertEquals(result.splitDates, ['2026-12-17']);
+});
+
+Deno.test('JPX 上場銘柄一覧（xls）', () => {
+  assertEquals(jpxSegmentToExchange('プライム（内国株式）'), 'プライム');
+  assertEquals(jpxSegmentToExchange('PRO Market'), null);
+  const sheet = XLSX.utils.json_to_sheet([
+    { '日付': 20261130, 'コード': 7203, '銘柄名': 'トヨタ自動車', '市場・商品区分': 'プライム（内国株式）' },
+    { '日付': 20261130, 'コード': '130A', '銘柄名': 'Veritas In Silico', '市場・商品区分': 'グロース（内国株式）' },
+    {
+      '日付': 20261130,
+      'コード': 1306,
+      '銘柄名': 'ＮＥＸＴ ＦＵＮＤＳ ＴＯＰＩＸ連動型上場投信',
+      '市場・商品区分': 'ETF・ETN',
+    },
+    { '日付': 20261130, 'コード': 9999, '銘柄名': 'プロ銘柄', '市場・商品区分': 'PRO Market' },
+  ]);
+  const book = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book, sheet, 'Sheet1');
+  const xls = XLSX.write(book, { type: 'array', bookType: 'biff8' }) as ArrayBuffer;
+  const rows = parseJpxListedXls(new Uint8Array(xls));
+  assertEquals(rows.map((r) => [r.symbol, r.exchange]), [['7203', 'プライム'], ['130A', 'グロース'], [
+    '1306',
+    'ETF・ETN',
+  ]]);
+  assertEquals(rows[0].name, 'トヨタ自動車');
 });

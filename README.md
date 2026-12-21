@@ -17,7 +17,7 @@
 | --- | --- |
 | アプリ | Expo SDK 58（React Native）＋ Expo Router。iOS と Web を1つのコードで作る |
 | バックエンド | Supabase（Postgres・認証・RLS・Edge Functions・pg_cron） |
-| データ | 日本株 J-Quants、米国株 Finnhub（＋任意で Tiingo）、ニュース Google ニュース RSS / Finnhub |
+| データ | 日本株 Yahoo Finance＋JPX 銘柄一覧（無料）、米国株 Finnhub、ニュース Google ニュース RSS / Finnhub |
 | デザイン | Apple HIG ベースの独自トークン（`src/theme/`） |
 
 ```

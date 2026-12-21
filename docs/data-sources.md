@@ -4,7 +4,7 @@
 API キーをアプリに持たせずに済み、無料枠のリクエスト数も全ユーザーで共有できる。
 
 ```
-pg_cron ──(pg_net)──▶ Edge Functions ──▶ J-Quants / Finnhub / Tiingo / Google ニュース
+pg_cron ──(pg_net)──▶ Edge Functions ──▶ Yahoo Finance / JPX / Finnhub / Google ニュース（任意: J-Quants, Tiingo）
                            │
                            ▼
           instruments / daily_prices / news_items  ◀── アプリ（SupabaseMarketDataProvider）
@@ -12,32 +12,42 @@ pg_cron ──(pg_net)──▶ Edge Functions ──▶ J-Quants / Finnhub / Ti
 
 ## データ源（2026-12 時点で確認）
 
-| 用途 | データ源 | 無料で使えるか | メモ |
+方針: **日本株は無料のデータ源だけで動かす**。米国株も Finnhub の無料キーだけで動く。
+
+| 用途 | データ源 | 費用 | メモ |
 | --- | --- | --- | --- |
-| 日本株の日足 | [J-Quants API V2](https://jpx-jquants.com/ja) | **実用には Light 以上（月 1,650 円）** | Free は直近12週間が取れないので、押し目判定には使えない。毎営業日 16:30 JST ごろ更新 |
-| 日本株の銘柄一覧 | J-Quants `/equities/master` | Free でも可 | プライム・スタンダード・グロースのみ取り込む |
+| 日本株の日足 | Yahoo Finance チャート API（既定） | 無料・キー不要 | 公式 API ではない（下の注意）。分割調整済み。17:00 JST 時点で当日の終値が取れる |
+| 日本株の銘柄一覧 | [JPX 東証上場銘柄一覧](https://www.jpx.co.jp/markets/statistics-equities/misc/01.html) | 無料・公式 | 月1回更新の Excel。プライム・スタンダード・グロース・ETF・REIT を取り込む |
+| 日本株のニュース | Google ニュース RSS | 無料 | 公式 API ではない。見出し・リンク・配信元だけ保存 |
 | 米国株の当日の四本値 | [Finnhub](https://finnhub.io/) `/quote` | 無料（60 回/分） | 引け後に取ると当日の日足になる。出来高は取れない |
-| 米国株の過去の日足 | [Tiingo](https://www.tiingo.com/) | 無料（個人利用・再配布不可） | Finnhub の無料枠は `/stock/candle` が使えないため。任意。無ければ履歴は日々貯まる |
+| 米国株の過去の日足 | Yahoo Finance（既定）／ [Tiingo](https://www.tiingo.com/)（キーがあれば） | 無料 | Finnhub の無料枠は `/stock/candle` が使えないため |
 | 米国株の銘柄一覧 | Finnhub `/stock/symbol` | 無料 | 主要取引所の普通株・ETF・ADR |
 | 米国株のニュース | Finnhub `/company-news` | 無料（北米企業） | |
-| 日本株のニュース | Google ニュース RSS | 無料 | 公式 API ではない。見出し・リンク・配信元だけ保存 |
 
-J-Quants のプラン（税込・月額）: Free 0 円（2年分、直近12週を除く）／Light 1,650 円（5年分）／Standard 3,300 円（10年分）／Premium 16,500 円（20年分）。
-レート制限は Free 5 / Light 60 / Standard 120 / Premium 500 回/分。日足と銘柄一覧だけなら Light で足りる。
+### 日本株を無料で取るときの注意（Yahoo Finance）
+- 公式に公開された API ではないので、予告なく止まったり形が変わったりすることがある。止まったら `ingest_runs` の `failed` に出る
+- クラウドの IP から大量に呼ぶと 429 で弾かれやすい。既定で 30 回/分に抑え、ウォッチ中の銘柄だけを取る
+- 利用は個人の範囲にとどめる（アプリを公開して不特定多数に配る場合はデータ源を見直す）
+
+### 検討して外した無料の選択肢
+- **J-Quants Free**: 直近12週間が取れないので押し目判定に使えない。有料の Light（月 1,650 円）以上にすれば公式で安定する。コードは残してあり、`JP_PRICE_SOURCE=jquants` で切り替えられる
+- **Stooq**: 2026年6月からボット対策で CSV が自動取得できなくなった
+- **Alpha Vantage**: 無料は 25 回/日で、東証銘柄の対応も不確か
+- **kabuステーション API / 立花証券 e支店 API**: 口座と常時起動の PC が必要
 
 ## 取り込みジョブ
 
 | ジョブ | Edge Function | いつ（JST） | 内容 |
 | --- | --- | --- | --- |
-| 日本株の日足 | `ingest-prices` `{"market":"JP"}` | 平日 17:00（19:00 に再実行） | 保存済みの最新日の翌日から今日までを日付指定で取得。履歴が無い銘柄は過去約400日分を取る |
-| 米国株の日足 | `ingest-prices` `{"market":"US"}` | 火〜土 6:30（米国の引け後） | Finnhub `/quote` を当日の日足として保存。Tiingo のキーがあれば履歴も取る |
+| 日本株の日足 | `ingest-prices` `{"market":"JP"}` | 平日 17:00（19:00 に再実行） | 銘柄ごとに直近1か月を取得（取りこぼしも埋まる）。履歴が無い銘柄と分割があった銘柄は過去2年分 |
+| 米国株の日足 | `ingest-prices` `{"market":"US"}` | 火〜土 6:30（米国の引け後） | Finnhub `/quote` を当日の日足として保存。履歴は Tiingo か Yahoo Finance |
 | ニュース | `ingest-news` | 3時間ごと | ウォッチされている銘柄ごとに取得。同じ URL は入れ直さない |
 | 銘柄マスタ | `sync-instruments` | 日曜 5:00 / 5:30 | 一覧から消えた銘柄は `is_active = false` |
 | 掃除 | （SQL のみ） | 毎日 4:00 | ニュースは180日、実行記録は30日で削除 |
 
 - 取り込むのは**誰かがウォッチしている銘柄だけ**（`watched_instruments` ビュー）。全銘柄の日足は持たない
-- 価格は**分割調整済み**で保存する。分割・併合を見つけたら（J-Quants は調整係数、米国株は前日終値のずれ）その銘柄の履歴を取り直す
-- 1回の実行は 120 秒で打ち切る（Edge Functions の無料枠は 150 秒）。残りは次回に回す。目安は米国株 100 銘柄ほど
+- 価格は**分割調整済み**で保存する。分割・併合を見つけたら（Yahoo は分割イベント、J-Quants は調整係数、米国株は前日終値のずれ）その銘柄の履歴を取り直す
+- 1回の実行は 120 秒で打ち切る（Edge Functions の無料枠は 150 秒）。残りは次回に回す。目安は日本株 50〜60 銘柄、米国株 100 銘柄ほど
 - 実行結果は `ingest_runs` に残る（service_role だけが読める）
 
 ## アプリからの使い方
@@ -60,9 +70,10 @@ await provider.getNews(instruments, { limit: 30 });             // 関連ニュ�
 ## セットアップ
 
 ### 1. API キーを用意する
-- J-Quants: https://jpx-jquants.com/ で登録し、ダッシュボードで API キーを発行（Light 以上を推奨）
-- Finnhub: https://finnhub.io/register で無料登録
-- Tiingo（任意）: https://www.tiingo.com/ で無料登録
+- Finnhub（米国株）: https://finnhub.io/register で無料登録。必要なキーはこれだけ
+- 日本株はキー不要
+- Tiingo（任意）: https://www.tiingo.com/ で無料登録。米国株の履歴を公式の API で取りたいとき
+- J-Quants（任意）: 有料プランを契約したときだけ
 
 ### 2. Edge Functions にシークレットを入れる
 ```bash
