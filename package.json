@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/line-seed-jp": "^0.4.3",
     "@expo/ui": "~58.2.0",
     "@supabase/supabase-js": "^2.120.1",
     "expo": "~58.1.4",

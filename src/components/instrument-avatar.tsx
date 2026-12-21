@@ -15,7 +15,7 @@ export function InstrumentAvatar({ instrument, ringColor }: { instrument: Instru
         { backgroundColor: colors.bgElevated2 },
         ringColor ? { borderColor: ringColor, borderWidth: 2 } : null,
       ]}>
-      <Text variant="caption2" tabular style={styles.label} numberOfLines={1}>
+      <Text variant="caption2" font="numeric" tabular style={styles.label} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontWeight: '700' },
+  label: { fontWeight: '700', letterSpacing: -0.2 },
 });

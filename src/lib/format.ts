@@ -7,7 +7,8 @@ const priceFormatters: Record<Currency, Intl.NumberFormat> = {
 
 /** 価格を通貨に合わせて整形する（¥2,845 / $189.42） */
 export function formatPrice(value: number, currency: Currency): string {
-  return priceFormatters[currency].format(value);
+  // ja-JP は全角の「￥」を返すので、数字と幅のそろう半角の「¥」にする
+  return priceFormatters[currency].format(value).replace('￥', '¥');
 }
 
 const percentFormatter = new Intl.NumberFormat('ja-JP', {

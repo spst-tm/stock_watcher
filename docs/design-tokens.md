@@ -32,25 +32,30 @@
 - 上昇=緑 / 下落=赤橙 が既定（米国式）。日本式（上昇=赤）は `priceChangeSignal(..., 'redUp')` で切り替えられる。
 
 ## 文字（`src/theme/typography.ts`）
-HIG の Dynamic Type（既定サイズ Large）と同じサイズ・行送り・字間。
+サイズと太さは HIG の Dynamic Type（既定サイズ Large）と同じ。行送りは日本語向けに広げている。
 
 | スタイル | サイズ / 行送り | 太さ |
 | --- | --- | --- |
-| largeTitle | 34 / 41 | Bold |
-| title1 | 28 / 34 | Bold |
-| title2 | 22 / 28 | Bold |
-| title3 | 20 / 25 | Semibold |
-| headline | 17 / 22 | Semibold |
-| body | 17 / 22 | Regular |
-| callout | 16 / 21 | Regular |
-| subheadline | 15 / 20 | Regular |
-| footnote | 13 / 18 | Regular |
-| caption1 | 12 / 16 | Regular |
-| caption2 | 11 / 13 | Regular |
+| largeTitle | 34 / 44 | Bold |
+| title1 | 28 / 36 | Bold |
+| title2 | 22 / 30 | Bold |
+| title3 | 20 / 28 | Semibold |
+| headline | 17 / 24 | Semibold |
+| body | 17 / 24 | Regular |
+| callout | 16 / 23 | Regular |
+| subheadline | 15 / 21 | Regular |
+| footnote | 13 / 19 | Regular |
+| caption1 | 12 / 17 | Regular |
+| caption2 | 11 / 15 | Regular |
 
 数字専用（すべて等幅数字）: `priceHero` 44/52 Bold（ホームの大きな数字・銘柄詳細の現在値）、`priceLarge` 28/34、`priceRow` 17/22 Semibold、`pricePill` 15/20 Bold（価格ピル）、`change` 13/18 Semibold（▲▼ 変化率）。
 
-フォント: iOS はシステムフォント（SF Pro ＋ヒラギノ角ゴ）。Web は `-apple-system → Hiragino Sans → Noto Sans JP`。
+フォント（`src/theme/fonts.ts`、どちらも SIL Open Font License で同梱）:
+- **LINE Seed JP**: 日本語と本文。モダンで少し幾何学的な形で、Robinhood / Coinbase の欧文書体と並べても浮かない。太さは 400 / 700 / 800（Semibold 指定は 700 に寄せる）
+- **Inter**: 価格・変化率・銘柄コードなど数字。等幅数字がきれいにそろう
+- カスタムフォントは iOS で fontWeight によるファイルの切り替えをしないため、`Text` が太さ → ファミリー名（例: `LINESeedJP_700Bold`）に変換する。`Text` を通さずに RN の Text を使わないこと
+- 行送りと字間は HIG の値より日本語向けに少し広げている
+- 比較した候補: LINE Seed JP / IBM Plex Sans JP / Zen Kaku Gothic New / Noto Sans JP / M PLUS 1
 
 ## 余白・角丸・サイズ（`src/theme/layout.ts`）
 - 余白は 4pt グリッド: `xxs 2 / xs 4 / sm 8 / md 12 / lg 16 / xl 20 / xxl 24 / xxxl 32 / huge 48`
@@ -62,7 +67,7 @@ HIG の Dynamic Type（既定サイズ Large）と同じサイズ・行送り・
 ## コンポーネント（`src/components/`）
 | 名前 | 内容 | 参考 |
 | --- | --- | --- |
-| `Text` | `variant`（文字スタイル名）と `color`（カラートークン名）を指定する | |
+| `Text` | `variant`（文字スタイル名）と `color`（カラートークン名）を指定する。書体と太さもここで決まる | |
 | `Screen` | 見出し行（左に見出し、右にアイコンボタン）＋スクロール | Coinbase |
 | `IconButton` | 見出し行の丸いアイコンボタン | Coinbase |
 | `QuickActions` | 4つ並びの大きめボタン（銘柄を追加 / 押し目 / リスト / アラート） | Coinbase |
