@@ -19,3 +19,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build:web
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno check **/*.ts
+      - run: deno test --allow-read _shared/

@@ -4,6 +4,7 @@
 
 - 構想: [docs/concept.md](docs/concept.md)
 - デザイントークン: [docs/design-tokens.md](docs/design-tokens.md)
+- 株価・ニュースのデータ取得: [docs/data-sources.md](docs/data-sources.md)
 
 ## 主な機能（予定）
 - ウォッチリスト／カテゴリ分け（1銘柄を複数リストに入れられる）
@@ -15,7 +16,8 @@
 | | |
 | --- | --- |
 | アプリ | Expo SDK 58（React Native）＋ Expo Router。iOS と Web を1つのコードで作る |
-| バックエンド | Supabase（Postgres・認証・RLS） |
+| バックエンド | Supabase（Postgres・認証・RLS・Edge Functions・pg_cron） |
+| データ | 日本株 Yahoo Finance＋JPX 銘柄一覧（無料）、米国株 Finnhub、ニュース Google ニュース RSS / Finnhub |
 | デザイン | Apple HIG ベースの独自トークン（`src/theme/`） |
 
 ```
@@ -29,12 +31,13 @@ src/
   theme/        デザイントークン（色・文字・余白）と useTheme()
   hooks/        useMarketData / useWatchSnapshots（株価と押し目の表示用データ）
   lib/
-    market-data/  株価データの取得口（MarketDataProvider）とモック実装
+    market-data/  株価・ニュースの取得口（MarketDataProvider）とモック・Supabase 実装
     watch-store/  ウォッチリストの状態と操作（端末に保存）
     dips.ts       段階的な押し目の計算（価格・距離・予算・平均取得単価）
     alerts.ts     押し目到達・接近・急落の判定と間引き（判定ジョブでも使う）
 supabase/
-  migrations/   DB スキーマ（RLS 込み）
+  migrations/   DB スキーマ（RLS 込み）と定期実行の登録
+  functions/    取り込み用 Edge Functions（Deno）
   seed.sql      ローカル開発用の銘柄マスタ
 ```
 
