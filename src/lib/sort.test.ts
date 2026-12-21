@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupByReachedDepth, sortWatches, type SortableWatch } from './sort';
+import { filterByDepth, sortWatches, type SortableWatch } from './sort';
 
 type W = SortableWatch & { id: string };
 const w = (id: string, price: number | null, nextTarget: number | null, changeRate: number | null): W => ({ id, price, nextTarget, changeRate });
@@ -27,18 +27,22 @@ describe('sortWatches', () => {
   });
 });
 
-describe('groupByReachedDepth', () => {
-  it('いちばん深く到達した段ごとに、深い順にまとめる', () => {
-    const items = [
-      { id: 'a', reached: [1] },
-      { id: 'b', reached: [] },
-      { id: 'c', reached: [1, 2, 3] },
-      { id: 'd', reached: [1] },
-    ];
-    const groups = groupByReachedDepth(items, (x) => x.reached);
-    expect(groups.map((g) => [g.step, g.items.map((x) => x.id)])).toEqual([
-      [3, ['c']],
-      [1, ['a', 'd']],
-    ]);
+describe('Depth Level', () => {
+  const items = [
+    { id: 'a', depth: null },
+    { id: 'b', depth: 2 },
+    { id: 'c', depth: 1 },
+    { id: 'd', depth: 2 },
+  ];
+  const get = (x: { depth: number | null }): SortableWatch => ({ price: 1, nextTarget: null, changeRate: null, depth: x.depth });
+
+  it('深い順に並べ、届いていない銘柄は最後', () => {
+    expect(sortWatches(items, 'depth', get).map((x) => x.id)).toEqual(['b', 'd', 'c', 'a']);
+  });
+
+  it('到達だけ・特定の段だけに絞り込める', () => {
+    expect(filterByDepth(items, 'all', (x) => x.depth)).toHaveLength(4);
+    expect(filterByDepth(items, 'reached', (x) => x.depth).map((x) => x.id)).toEqual(['b', 'c', 'd']);
+    expect(filterByDepth(items, 2, (x) => x.depth).map((x) => x.id)).toEqual(['b', 'd']);
   });
 });

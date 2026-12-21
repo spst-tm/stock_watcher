@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowUpDown, Bell, Layers, Plus, RefreshCw, Star } from 'lucide-react-native';
+import { Bell, Layers, Plus, RefreshCw, SlidersHorizontal, Star } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -8,33 +8,29 @@ import { EmptyState } from '@/components/empty-state';
 import { IconButton } from '@/components/icon-button';
 import { dipStatus } from '@/components/instrument-row';
 import { ListRow, ListSection } from '@/components/list';
-import { QuickActions } from '@/components/quick-actions';
 import { Screen } from '@/components/screen';
-import { SearchField } from '@/components/search-field';
 import { Text } from '@/components/text';
 import { WatchListRow } from '@/components/watch-list-row';
 import { useWatchSnapshots } from '@/hooks/use-market-data';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
-import { CategoryLabel, categoryOf, ListCategories } from '@/lib/categories';
+import { categoryOf } from '@/lib/categories';
 import { isMockProvider } from '@/lib/market-data';
 import { useFundamentalsRefresh } from '@/lib/refresh-fundamentals';
-import { groupByReachedDepth, sortWatches, WatchSortLabel, WatchSorts, type WatchSort } from '@/lib/sort';
-import { dipStepName } from '@/lib/dips';
+import { filterByDepth, sortWatches, WatchSortLabel, WatchSorts, type DepthFilter, type WatchSort } from '@/lib/sort';
+import { currentDepth } from '@/lib/dips';
 import type { ListCategory, Watch, Watchlist } from '@/lib/types';
 import {
+  DefaultDipDrawdowns,
   listIdsOfWatch,
-  setListCategory,
   sortedLists,
   unlistedWatches,
-  updateWatchState,
   useWatchState,
   watchesInList,
 } from '@/lib/watch-store';
-import { dipStepColor, ListColors, PressedOpacity, Radius, Size, Space, useTheme } from '@/theme';
+import { dipStepColor, ListColors, PressedOpacity, Size, Space, useTheme } from '@/theme';
 
 const ALL = 'all';
 const UNLISTED = 'unlisted';
-const NO_CATEGORY = 'none';
 
 /** ウォッチ（ホーム）: 買い場の近い銘柄の数 → 操作 → 検索 → リストの切り替え → 銘柄 */
 export default function WatchScreen() {
@@ -45,6 +41,8 @@ export default function WatchScreen() {
   useWidgetSync(snapshots, market.loading);
   const [selected, setSelected] = useState(ALL);
   const [sort, setSort] = useState<WatchSort>('default');
+  const [depthFilter, setDepthFilter] = useState<DepthFilter>('all');
+  const [showSort, setShowSort] = useState(false);
   const refresh = useFundamentalsRefresh();
 
   const lists = sortedLists(state);
@@ -61,19 +59,27 @@ export default function WatchScreen() {
     }
   }
   const listed = listId === ALL ? allWatches : listId === UNLISTED ? unlisted : watchesInList(state, listId);
-  const watches = sortWatches(listed, sort, (w) => {
+  const depthOf = (w: Watch): number | null => {
+    const snap = snapshots[w.id];
+    return snap ? (currentDepth(snap.dips, snap.quote?.price ?? null).current?.step ?? null) : null;
+  };
+  const watches = sortWatches(filterByDepth(listed, depthFilter, depthOf), sort, (w) => {
     const snap = snapshots[w.id];
     return {
       price: snap?.quote?.price ?? null,
       nextTarget: snap?.next?.targetPrice ?? null,
       changeRate: snap?.quote?.changeRate ?? null,
+      depth: depthOf(w),
     };
   });
-  // 到達している銘柄を Depth Level（到達したいちばん深い段）ごとに
-  const depthGroups = groupByReachedDepth(listed, (w) =>
-    (snapshots[w.id]?.dips ?? []).filter((d) => d.displayStatus === 'reached').map((d) => d.step),
-  );
-  const nextSort = () => setSort(WatchSorts[(WatchSorts.indexOf(sort) + 1) % WatchSorts.length]);
+  const maxSteps = Math.max(DefaultDipDrawdowns.length, ...listed.map((w) => snapshots[w.id]?.dips.length ?? 0));
+  const filtering = sort !== 'default' || depthFilter !== 'all';
+  const sortSummary = [
+    sort !== 'default' ? WatchSortLabel[sort] : null,
+    depthFilter === 'reached' ? '到達のみ' : typeof depthFilter === 'number' ? `Lv.${depthFilter}` : null,
+  ]
+    .filter(Boolean)
+    .join('・');
 
   let reached = 0;
   let near = 0;
@@ -109,16 +115,22 @@ export default function WatchScreen() {
   return (
     <Screen
       title="ウォッチ"
-      actions={
-        <View style={styles.actions}>
+      leading={
+        <>
           <IconButton
             label={refresh.busy ? '指標を更新中' : refresh.wait > 0 ? `指標の更新はあと${refresh.wait}秒で押せます` : '指標を更新'}
             icon={RefreshCw}
             disabled={refresh.busy || refresh.wait > 0}
             onPress={() => void refresh.run()}
           />
+          <IconButton label="リスト編集" icon={Layers} onPress={() => router.push('/lists')} />
+        </>
+      }
+      actions={
+        <>
           <IconButton label="アラート" icon={Bell} onPress={() => router.push('/alerts')} />
-        </View>
+          <IconButton label="銘柄を追加" icon={Plus} onPress={addToCurrent} />
+        </>
       }>
       {refresh.message ? (
         <Text variant="caption" color="fgMuted" style={styles.refreshMessage} accessibilityLiveRegion="polite">
@@ -145,16 +157,6 @@ export default function WatchScreen() {
         </View>
       </View>
 
-      <QuickActions
-        actions={[
-          { id: 'add', label: '銘柄を追加', icon: Plus, primary: true, onPress: addToCurrent },
-          { id: 'list', label: 'リスト編集', icon: Layers, onPress: () => router.push('/lists') },
-          { id: 'alert', label: 'アラート', icon: Bell, onPress: () => router.push('/alerts') },
-        ]}
-      />
-
-      <SearchField placeholder="銘柄名・コードでさがす" onPress={addToCurrent} />
-
       {allWatches.length === 0 && lists.length === 0 ? (
         <EmptyState
           icon={Star}
@@ -172,71 +174,62 @@ export default function WatchScreen() {
             selectedId={listId}
             onSelect={setSelected}
           />
-          {selectedList ? (
-            <View style={styles.category}>
-              <Text variant="caption" color="fgMuted">
-                カテゴリ
-              </Text>
-              <View style={styles.categoryChips}>
-                <Chips
-                  items={[
-                    ...ListCategories.map((c) => ({ id: c, label: CategoryLabel[c] })),
-                    { id: NO_CATEGORY, label: 'なし' },
-                  ]}
-                  selectedId={listCategory ?? NO_CATEGORY}
-                  onSelect={(id) =>
-                    updateWatchState((s) => setListCategory(s, selectedList.id, id === NO_CATEGORY ? null : (id as ListCategory)))
-                  }
-                />
+          {showSort ? (
+            <View style={styles.sortPanel}>
+              <View style={styles.sortRow}>
+                <Text variant="caption" color="fgMuted" style={styles.sortLabel}>
+                  並び替え
+                </Text>
+                <View style={styles.sortChips}>
+                  <Chips
+                    items={WatchSorts.map((s) => ({ id: s, label: WatchSortLabel[s] }))}
+                    selectedId={sort}
+                    onSelect={(id) => setSort(id as WatchSort)}
+                  />
+                </View>
+              </View>
+              <View style={styles.sortRow}>
+                <Text variant="caption" color="fgMuted" style={styles.sortLabel}>
+                  Depth
+                </Text>
+                <View style={styles.sortChips}>
+                  <Chips
+                    items={[
+                      { id: 'all', label: 'すべて' },
+                      { id: 'reached', label: '到達のみ' },
+                      ...Array.from({ length: maxSteps }, (_, i) => ({
+                        id: String(i + 1),
+                        label: `Lv.${i + 1}`,
+                        color: dipStepColor(i + 1),
+                      })),
+                    ]}
+                    selectedId={String(depthFilter)}
+                    onSelect={(id) => setDepthFilter(id === 'all' || id === 'reached' ? id : Number(id))}
+                  />
+                </View>
               </View>
             </View>
           ) : null}
-          {depthGroups.map((g) => (
-            <View key={g.step} style={styles.depthGroup}>
-              <View style={styles.depthHeader} accessibilityRole="header">
-                <View style={[styles.depthBar, { backgroundColor: dipStepColor(g.step) }]} />
-                <Text variant="heading" style={{ color: dipStepColor(g.step) }}>
-                  {dipStepName(g.step)}
-                </Text>
-                <Text variant="heading">に到達</Text>
-                <Text variant="caption" color="fgMuted" style={styles.depthCount}>
-                  {g.items.length} 銘柄
-                </Text>
-              </View>
-              <ListSection>
-                {g.items.map((w) => {
-                  const snap = snapshots[w.id];
-                  return snap ? (
-                    <WatchListRow
-                      key={w.id}
-                      snap={snap}
-                      category={categoryForWatch(w)}
-                      listColor={selectedList ? null : colorOf(firstListOf(w))}
-                      loading={market.loading}
-                      onPress={() => router.push({ pathname: '/watch/[id]', params: { id: w.id } })}
-                    />
-                  ) : null;
-                })}
-              </ListSection>
-            </View>
-          ))}
           <ListSection
             title={sectionTitle}
             trailing={
               <Pressable
-                onPress={nextSort}
+                onPress={() => setShowSort((v) => !v)}
                 accessibilityRole="button"
-                accessibilityLabel={`並び順: ${WatchSortLabel[sort]}。押すと切り替わります`}
+                accessibilityState={{ expanded: showSort }}
+                accessibilityLabel={`並び替え・絞り込み${sortSummary ? `: ${sortSummary}` : ''}`}
                 hitSlop={8}
                 style={({ pressed }) => [styles.sort, pressed && { opacity: PressedOpacity }]}>
-                <ArrowUpDown size={Size.iconSm} color={sort === 'default' ? colors.fgMuted : colors.fg} strokeWidth={1.5} />
-                <Text variant="caption" color={sort === 'default' ? 'fgMuted' : 'fg'}>
-                  {sort === 'default' ? `${watches.length} 銘柄` : WatchSortLabel[sort]}
+                <SlidersHorizontal size={Size.iconSm} color={filtering || showSort ? colors.fg : colors.fgMuted} strokeWidth={1.5} />
+                <Text variant="caption" color={filtering ? 'fg' : 'fgMuted'}>
+                  {sortSummary || `${watches.length} 銘柄`}
                 </Text>
               </Pressable>
             }
             footer={market.error ? `株価を読み込めませんでした: ${market.error}` : isMockProvider() ? '株価はサンプルです。設定からログインすると実際の株価になります。' : undefined}>
-            {watches.length === 0 ? <ListRow title="銘柄を追加" detail="＋" onPress={addToCurrent} /> : null}
+            {watches.length === 0 ? (
+              depthFilter !== 'all' ? <ListRow title="条件に合う銘柄はありません" /> : <ListRow title="銘柄を追加" detail="＋" onPress={addToCurrent} />
+            ) : null}
             {watches.map((w) => {
               const snap = snapshots[w.id];
               return snap ? (
@@ -258,16 +251,13 @@ export default function WatchScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row' },
   refreshMessage: { textAlign: 'center' },
   balance: { alignItems: 'center', paddingTop: Space.s4, gap: Space.s1 },
   balanceMeta: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
   lists: { gap: Space.s3 },
-  category: { flexDirection: 'row', alignItems: 'center', gap: Space.s3 },
-  categoryChips: { flex: 1, minWidth: 0 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: Space.s1, minHeight: 32 },
-  depthGroup: { gap: Space.s2 },
-  depthHeader: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
-  depthBar: { width: 4, height: 20, borderRadius: Radius.full, marginRight: Space.s1 },
-  depthCount: { marginLeft: 'auto' },
+  sortPanel: { gap: Space.s2 },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: Space.s3 },
+  sortLabel: { width: 52 },
+  sortChips: { flex: 1, minWidth: 0 },
 });
