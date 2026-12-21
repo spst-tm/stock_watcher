@@ -416,12 +416,15 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 # 取り込み用 Edge Functions。pg_cron から x-ingest-secret ヘッダーで呼ぶので JWT 検証はしない
-# （関数の中で INGEST_SECRET と照合する）
+# （関数の中で INGEST_SECRET と照合する）。import map は共有の functions/deno.json を使う
 [functions.ingest-prices]
 verify_jwt = false
+import_map = "./functions/deno.json"
 
 [functions.ingest-news]
 verify_jwt = false
+import_map = "./functions/deno.json"
 
 [functions.sync-instruments]
 verify_jwt = false
+import_map = "./functions/deno.json"
