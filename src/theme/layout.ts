@@ -17,13 +17,16 @@ export const Spacing = {
 } as const;
 
 export const Radius = {
-  sm: 6,
-  md: 10,
-  /** カード・グループ化リスト（iOS のインセットグループと同じ） */
-  lg: 12,
-  xl: 16,
+  sm: 8,
+  /** 価格ピル・小さいチップ */
+  md: 12,
+  /** クイックアクションのボタン */
+  lg: 16,
+  /** カード */
+  xl: 20,
   /** シート上端 */
-  sheet: 24,
+  sheet: 28,
+  /** 検索欄・チップ・タブバー・主ボタン */
   pill: 999,
 } as const;
 
@@ -35,7 +38,13 @@ export const Layout = {
   /** リスト行の最小の高さ */
   rowMinHeight: 44,
   /** 銘柄行（2行表示）の高さ */
-  instrumentRowHeight: 64,
+  instrumentRowHeight: 72,
+  /** 銘柄アイコン（丸） */
+  avatar: 40,
+  /** 行のスパークライン */
+  sparkline: { width: 60, height: 28 },
+  /** 浮いているタブバーの高さ */
+  tabBarHeight: 64,
   /** Web で広げすぎないための最大幅 */
   maxContentWidth: 680,
   /** 区切り線の太さ（RN の StyleSheet.hairlineWidth を使う箇所の目安） */

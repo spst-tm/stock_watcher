@@ -6,28 +6,25 @@ import { Text } from '@/components/text';
 import { Layout, Spacing, useTheme } from '@/theme';
 
 type ScreenProps = {
-  /** 画面上部の大見出し（iOS の Large Title） */
+  /** 画面左上の見出し */
   title: string;
-  subtitle?: string;
+  /** 見出しの右に置くボタン（IconButton など） */
+  actions?: ReactNode;
   children: ReactNode;
 };
 
-/** 全画面共通の枠。グループ化背景＋大見出し＋スクロール。Web では最大幅で中央寄せ。 */
-export function Screen({ title, subtitle, children }: ScreenProps) {
+/** 全画面共通の枠。ほぼ黒の背景＋見出し行＋スクロール。Web では最大幅で中央寄せ。 */
+export function Screen({ title, actions, children }: ScreenProps) {
   const { colors } = useTheme();
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: colors.backgroundGrouped }]}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
         <View style={styles.inner}>
           <View style={styles.header}>
-            <Text variant="largeTitle" accessibilityRole="header">
+            <Text variant="title2" accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
-            {subtitle ? (
-              <Text variant="subheadline" color="labelSecondary">
-                {subtitle}
-              </Text>
-            ) : null}
+            {actions ? <View style={styles.actions}>{actions}</View> : null}
           </View>
           {children}
         </View>
@@ -38,7 +35,8 @@ export function Screen({ title, subtitle, children }: ScreenProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { paddingBottom: Spacing.huge * 2 },
+  // 浮いているタブバーの下に隠れないだけの余白
+  scroll: { paddingBottom: Layout.tabBarHeight + Spacing.huge },
   inner: {
     width: '100%',
     maxWidth: Layout.maxContentWidth,
@@ -46,5 +44,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Layout.screenMargin,
     gap: Spacing.xxl,
   },
-  header: { paddingTop: Spacing.sm, gap: Spacing.xxs },
+  header: {
+    minHeight: Layout.minTouchTarget,
+    paddingTop: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  title: { flex: 1 },
+  actions: { flexDirection: 'row', gap: Spacing.sm },
 });

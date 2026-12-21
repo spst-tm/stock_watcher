@@ -11,43 +11,52 @@ const signalTokens: { token: ColorToken; label: string }[] = [
   { token: 'loss', label: '下落' },
   { token: 'dipReached', label: '押し目到達' },
   { token: 'dipNear', label: '押し目接近' },
-  { token: 'dipLine', label: '押し目ライン' },
-  { token: 'tint', label: '操作' },
+  { token: 'accent', label: '操作' },
 ];
 
+const surfaceTokens: { token: ColorToken; label: string }[] = [
+  { token: 'bg', label: '画面' },
+  { token: 'bgElevated', label: 'カード' },
+  { token: 'bgElevated2', label: 'ボタン・タブバー' },
+  { token: 'bgElevated3', label: '選択中' },
+];
+
+function Swatch({ token }: { token: ColorToken }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.swatchRow}>
+      <Text variant="footnote" color="fgMuted">
+        {token}
+      </Text>
+      <View style={[styles.swatch, { backgroundColor: colors[token], borderColor: colors.lineHeavy }]} />
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   return (
     <Screen title="設定">
-      <ListSection header="接続">
+      <ListSection title="接続">
         <ListRow title="Supabase" detail={isSupabaseConfigured ? '接続設定あり' : '未設定'} />
         <ListRow title="外観" detail={scheme === 'dark' ? 'ダーク' : 'ライト'} />
       </ListSection>
 
-      <ListSection header="デザイントークン・カラー" footer="色は意味にだけ使います。それ以外はグレースケールです。">
+      <ListSection title="シグナル色" footer="有彩色は意味のある所にだけ使います。">
         {signalTokens.map(({ token, label }) => (
-          <ListRow
-            key={token}
-            title={label}
-            trailing={
-              <View style={styles.swatchRow}>
-                <Text variant="footnote" color="labelSecondary">
-                  {token}
-                </Text>
-                <View style={[styles.swatch, { backgroundColor: colors[token] }]} />
-              </View>
-            }
-          />
+          <ListRow key={token} title={label} trailing={<Swatch token={token} />} />
         ))}
       </ListSection>
 
-      <ListSection header="デザイントークン・文字">
+      <ListSection title="背景">
+        {surfaceTokens.map(({ token, label }) => (
+          <ListRow key={token} title={label} trailing={<Swatch token={token} />} />
+        ))}
+      </ListSection>
+
+      <ListSection title="文字">
         {(Object.keys(TextStyles) as (keyof typeof TextStyles)[]).map((variant) => (
-          <ListRow
-            key={variant}
-            title={variant}
-            trailing={<Text variant={variant}>あAa123</Text>}
-          />
+          <ListRow key={variant} title={variant} trailing={<Text variant={variant}>あAa123</Text>} />
         ))}
       </ListSection>
     </Screen>
@@ -56,5 +65,5 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   swatchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  swatch: { width: 28, height: 28, borderRadius: Radius.sm },
+  swatch: { width: 28, height: 28, borderRadius: Radius.sm, borderWidth: StyleSheet.hairlineWidth },
 });

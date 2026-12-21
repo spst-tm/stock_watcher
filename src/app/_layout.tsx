@@ -11,17 +11,17 @@ export default function RootLayout() {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.tint,
-      background: colors.backgroundGrouped,
-      card: colors.backgroundSecondary,
-      text: colors.label,
-      border: colors.separator,
+      primary: colors.accent,
+      background: colors.bg,
+      card: colors.bgElevated,
+      text: colors.fg,
+      border: colors.line,
     },
   };
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <StatusBar style="auto" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AppTabs />
     </ThemeProvider>
   );

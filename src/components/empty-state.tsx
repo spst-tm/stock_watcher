@@ -14,12 +14,12 @@ type EmptyStateProps = {
 export function EmptyState({ symbol, title, message }: EmptyStateProps) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.root, { backgroundColor: colors.backgroundGroupedElevated }]}>
-      <SymbolView name={symbol} size={40} tintColor={colors.labelTertiary} />
+    <View style={[styles.root, { backgroundColor: colors.bgElevated }]}>
+      <SymbolView name={symbol} size={40} tintColor={colors.fgSubtle} />
       <Text variant="title3" style={styles.center}>
         {title}
       </Text>
-      <Text variant="subheadline" color="labelSecondary" style={styles.center}>
+      <Text variant="subheadline" color="fgMuted" style={styles.center}>
         {message}
       </Text>
     </View>

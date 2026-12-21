@@ -56,14 +56,16 @@ export const TextStyles = {
  * すべて等幅数字。
  */
 export const NumericStyles = {
-  /** 銘柄詳細の現在値 */
-  priceHero: { fontSize: 40, lineHeight: 48, letterSpacing: -0.6, fontWeight: FontWeight.bold },
+  /** ホームの大きな数字・銘柄詳細の現在値 */
+  priceHero: { fontSize: 44, lineHeight: 52, letterSpacing: -1, fontWeight: FontWeight.bold },
   /** ポートフォリオ合計・予算など */
   priceLarge: { fontSize: 28, lineHeight: 34, letterSpacing: -0.3, fontWeight: FontWeight.semibold },
   /** リスト行の価格 */
   priceRow: { fontSize: 17, lineHeight: 22, letterSpacing: -0.43, fontWeight: FontWeight.semibold },
-  /** 変化率のピル・補足 */
-  change: { fontSize: 15, lineHeight: 20, letterSpacing: -0.23, fontWeight: FontWeight.medium },
+  /** 変化率 */
+  change: { fontSize: 13, lineHeight: 18, letterSpacing: -0.08, fontWeight: FontWeight.semibold },
+  /** 価格ピルの中の価格 */
+  pricePill: { fontSize: 15, lineHeight: 20, letterSpacing: -0.23, fontWeight: FontWeight.bold },
 } as const satisfies Record<string, TypeStyle>;
 
 export type TextVariant = keyof typeof TextStyles | keyof typeof NumericStyles;

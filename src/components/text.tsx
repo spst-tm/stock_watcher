@@ -19,7 +19,7 @@ export type TextProps = RNTextProps & {
   tabular?: boolean;
 };
 
-export function Text({ variant = 'body', color = 'label', tabular, style, ...rest }: TextProps) {
+export function Text({ variant = 'body', color = 'fg', tabular, style, ...rest }: TextProps) {
   const { colors } = useTheme();
   const isNumeric = variant in NumericStyles;
   const typeStyle = isNumeric
