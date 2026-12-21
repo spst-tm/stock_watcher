@@ -16,6 +16,9 @@ export type Instrument = {
   currency: Currency;
 };
 
+/** 下落率の押し目の基準（ユーザーが基準価格を決めていないとき）。既定は直近1年（52週）の高値 */
+export type BaseRef = 'high_1y' | 'high_6m' | 'high_3y' | 'sma_200';
+
 /** 優先度 */
 export type Priority = 'high' | 'medium' | 'low';
 
@@ -25,8 +28,10 @@ export type Watch = {
   instrumentId: string;
   note: string | null;
   priority: Priority;
-  /** 下落率で決める押し目の基準価格。null なら直近52週の高値を使う */
+  /** 下落率で決める押し目の基準価格。null なら baseRef で決める */
   basePrice: number | null;
+  /** basePrice が null のときの基準（未設定は直近1年の高値） */
+  baseRef?: BaseRef;
   createdAt: string;
 };
 

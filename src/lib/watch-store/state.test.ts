@@ -145,8 +145,8 @@ describe('parseState', () => {
   });
 });
 
-describe('押し目の既定の3段', () => {
-  it('新しく足した銘柄に 52週高値から −10% / −20% / −30% を入れ、あとから変えられる', () => {
+describe('押し目の既定の5段', () => {
+  it('新しく足した銘柄に 基準から −10・20・30・50・70% の5段を入れ、あとから変えられる', () => {
     const toyota: Instrument = { id: 'JP:7203', market: 'JP', symbol: '7203', name: 'トヨタ', currency: 'JPY' };
     let s = emptyState;
     let w: string;
@@ -156,10 +156,12 @@ describe('押し目の既定の3段', () => {
       [1, 'drawdown_pct', 10],
       [2, 'drawdown_pct', 20],
       [3, 'drawdown_pct', 30],
+      [4, 'drawdown_pct', 50],
+      [5, 'drawdown_pct', 70],
     ]);
     // 2回目（すでにウォッチ中）は増やさない
     [s] = addWatch(s, toyota, [], { defaultDips: true });
-    expect(dipLevelsOfWatch(s, w)).toHaveLength(3);
+    expect(dipLevelsOfWatch(s, w)).toHaveLength(5);
     s = updateDipLevel(s, levels[0].id, { kind: 'price', value: 2500 });
     expect(dipLevelsOfWatch(s, w)[0]).toMatchObject({ kind: 'price', value: 2500 });
   });

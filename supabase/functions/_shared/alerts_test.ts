@@ -58,7 +58,7 @@ Deno.test('通知の文面', () => {
     { name: 'トヨタ自動車', currency: 'JPY' },
   );
   assertEquals(msg.title, 'トヨタ自動車が押し目に到達');
-  assertEquals(msg.body, '2段目 ¥2,800 を下回りました（終値 ¥2,790）');
+  assertEquals(msg.body, 'Depth Lv.2 ¥2,800 を下回りました（終値 ¥2,790）');
   assertEquals(msg.path, 'watch/w1');
 
   const drop = alertMessage(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dipTargetPrice, findOrderIssues, nextDip, recentHigh, resolveDips, simpleMovingAverage, summarizePlan } from './dips';
+import { dipTargetPrice, findOrderIssues, nextDip, recentHigh, referencePrice, resolveDips, simpleMovingAverage, summarizePlan } from './dips';
 import type { DailyBar } from './market-data/types';
 import type { DipLevel } from './types';
 
@@ -109,5 +109,23 @@ describe('findOrderIssues', () => {
   it('上の段より高い押し目を見つける', () => {
     const r = resolveDips([level({ step: 1, value: 100 }), level({ step: 2, value: 110 }), level({ step: 3, value: 90 })], { basePrice: null }, 120);
     expect(findOrderIssues(r)).toEqual([2]);
+  });
+});
+
+describe('押し目の基準', () => {
+  const series = (n: number, f: (i: number) => number) =>
+    Array.from({ length: n }, (_, i) => ({ date: `d${i}`, open: null, high: null, low: null, close: f(i), volume: null }));
+
+  it('1年・半年・3年の高値は、それぞれの期間の最高値', () => {
+    // 3年前に 300、1年より前（半年より前）に 200、直近は 100
+    const bars = series(800, (i) => (i === 100 ? 300 : i === 600 ? 200 : 100));
+    expect(referencePrice('high_3y', bars)).toBe(300);
+    expect(referencePrice('high_1y', bars)).toBe(200);
+    expect(referencePrice('high_6m', bars)).toBe(100);
+  });
+
+  it('200日移動平均は200本そろわなければ出さない', () => {
+    expect(referencePrice('sma_200', series(199, () => 10))).toBeNull();
+    expect(referencePrice('sma_200', series(250, (i) => (i < 50 ? 0 : 10)))).toBe(10);
   });
 });

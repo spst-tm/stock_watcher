@@ -4,6 +4,7 @@ import { ChangeText } from '@/components/change-text';
 import { InstrumentAvatar } from '@/components/instrument-avatar';
 import { Sparkline } from '@/components/sparkline';
 import { Text } from '@/components/text';
+import { dipStepName } from '@/lib/dips';
 import { formatPrice } from '@/lib/format';
 import type { Instrument, Quote } from '@/lib/types';
 import { Space, useTheme } from '@/theme';
@@ -45,10 +46,10 @@ export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep,
   if (nextDip != null) {
     const distance = (quote.price / nextDip - 1) * 100;
     if (status === 'reached') {
-      dipLabel = `${nextDipStep}段目に到達`;
+      dipLabel = `${dipStepName(nextDipStep)} 到達`;
       dipColor = ring = colors.dipReached;
     } else {
-      dipLabel = `${nextDipStep}段目まで ${distance.toFixed(1)}%`;
+      dipLabel = `${dipStepName(nextDipStep)} まで ${distance.toFixed(1)}%`;
       if (status === 'near') dipColor = ring = colors.dipNear;
     }
   }

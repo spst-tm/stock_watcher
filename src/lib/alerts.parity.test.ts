@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as server from '../../supabase/functions/_shared/alerts';
 import { DefaultAlertRules, dedupeAlerts, evaluateWatchAlerts, type PastAlert } from './alerts';
-import { recentHigh, resolveDips } from './dips';
+import { BaseRefDays, BaseRefs, dipStepName, recentHigh, referencePrice, resolveDips } from './dips';
 import type { DailyBar } from './market-data/types';
 import type { DipLevel } from './types';
 
@@ -77,4 +77,28 @@ describe('アプリと判定ジョブの判定が同じ', () => {
     const key = (a: { kind: string; dipLevelId: string | null }) => `${a.kind}:${a.dipLevelId}`;
     expect(server.dedupeAlerts(candidates, past, now).map(key)).toEqual(dedupeAlerts(candidates, past, now).map(key));
   });
+
+  // 800 本の日足（3年高値と 200 日移動平均が出せる長さ）で、基準ごとの押し目の価格が同じになる
+  const long: DailyBar[] = Array.from({ length: 800 }, (_, i) => {
+    const close = 100 + 40 * Math.sin(i / 60) + i * 0.02;
+    return { date: `d${String(i).padStart(4, '0')}`, open: close, high: close + 2, low: close - 2, close, volume: 1 };
+  });
+  for (const ref of BaseRefs) {
+    it(`基準: ${ref}`, () => {
+      expect(server.BaseRefDays[ref]).toBe(BaseRefDays[ref]);
+      expect(server.referencePrice(ref, long)).toBe(referencePrice(ref, long));
+      const price = 90;
+      const app = evaluateWatchAlerts({
+        watchId: 'w',
+        dips: resolveDips(levels.slice(0, 1), { basePrice: referencePrice(ref, long), bars: long }, price),
+        quote: { price, changeRate: 0, asOf: '' },
+      });
+      const job = server.evaluateWatchAlerts({ watchId: 'w', basePrice: null, baseRef: ref, dips: levels.slice(0, 1), bars: long, quote: { price, changeRate: 0 } });
+      expect(job.map((a) => a.targetPrice)).toEqual(app.map((a) => a.targetPrice));
+    });
+  }
+});
+
+it('押し目の段の呼び名がアプリと通知で同じ', () => {
+  for (const step of [1, 2, 3, 4, null]) expect(server.dipStepName(step)).toBe(dipStepName(step));
 });

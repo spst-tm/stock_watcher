@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
 import { AlertKindLabel, evaluateWatchAlerts, type AlertCandidate } from '@/lib/alerts';
+import { dipStepName } from '@/lib/dips';
 import { formatChangeRate, formatPrice } from '@/lib/format';
 import { useWatchState } from '@/lib/watch-store';
 import { Layout, PressedOpacity, Space, useTheme } from '@/theme';
@@ -72,7 +73,10 @@ function AlertRow({ alert, snap }: { alert: AlertCandidate; snap: WatchSnapshot 
     detail = `前日比 ${formatChangeRate(alert.rate)}`;
   } else {
     const target = formatPrice(alert.targetPrice!, instrument.currency);
-    detail = alert.kind === 'dip_reached' ? `${alert.step}段目 ${target} に到達` : `${alert.step}段目 ${target} まで ${(alert.rate * 100).toFixed(1)}%`;
+    detail =
+      alert.kind === 'dip_reached'
+        ? `${dipStepName(alert.step)} ${target} に到達`
+        : `${dipStepName(alert.step)} ${target} まで ${(alert.rate * 100).toFixed(1)}%`;
   }
   return (
     <Pressable
