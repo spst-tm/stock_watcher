@@ -1,5 +1,11 @@
 import { assertEquals } from '@std/assert';
-import { fetchFundamentals, financials, revenueGrowth, sumTrailingDividends, type TimeseriesResponse } from './fundamentals.ts';
+import {
+  fetchFundamentals,
+  financials,
+  revenueGrowth,
+  sumTrailingDividends,
+  type TimeseriesResponse,
+} from './fundamentals.ts';
 
 const point = (asOfDate: string, raw: number) => ({ asOfDate, reportedValue: { raw } });
 
@@ -16,9 +22,18 @@ const ts: TimeseriesResponse = {
           point('2026-09-30', 150),
         ],
       },
-      { meta: { type: ['annualOperatingRevenue'] }, annualOperatingRevenue: [point('2024-12-31', 300), point('2025-12-31', 400)] },
-      { meta: { type: ['annualStockholdersEquity'] }, annualStockholdersEquity: [point('2025-03-31', 40), point('2026-03-31', 50)] },
-      { meta: { type: ['annualTotalAssets'] }, annualTotalAssets: [point('2025-03-31', 100), point('2026-03-31', 125)] },
+      {
+        meta: { type: ['annualOperatingRevenue'] },
+        annualOperatingRevenue: [point('2024-12-31', 300), point('2025-12-31', 400)],
+      },
+      {
+        meta: { type: ['annualStockholdersEquity'] },
+        annualStockholdersEquity: [point('2025-03-31', 40), point('2026-03-31', 50)],
+      },
+      {
+        meta: { type: ['annualTotalAssets'] },
+        annualTotalAssets: [point('2025-03-31', 100), point('2026-03-31', 125)],
+      },
       { meta: { type: ['annualNetIncome'] }, annualNetIncome: [point('2026-03-31', 5)] },
     ],
   },
@@ -37,9 +52,17 @@ Deno.test('直近1年の配当を合計する', () => {
 });
 
 Deno.test('売上成長率は直近四半期の前年同期比、無ければ年度', () => {
-  assertEquals(revenueGrowth(ts), { revenue_growth: 0.5, revenue_growth_basis: 'quarter', revenue_as_of: '2026-09-30' });
+  assertEquals(revenueGrowth(ts), {
+    revenue_growth: 0.5,
+    revenue_growth_basis: 'quarter',
+    revenue_as_of: '2026-09-30',
+  });
   const annualOnly: TimeseriesResponse = { timeseries: { result: [ts.timeseries!.result![1]] } };
-  assertEquals(revenueGrowth(annualOnly), { revenue_growth: 0.3333, revenue_growth_basis: 'year', revenue_as_of: '2025-12-31' });
+  assertEquals(revenueGrowth(annualOnly), {
+    revenue_growth: 0.3333,
+    revenue_growth_basis: 'year',
+    revenue_as_of: '2025-12-31',
+  });
   assertEquals(revenueGrowth({}), { revenue_growth: null, revenue_growth_basis: null, revenue_as_of: null });
 });
 

@@ -28,7 +28,9 @@ Deno.serve(async (req) => {
       const targets = await getWatchedInstruments(db);
       const { data, error } = await db.from('instrument_fundamentals').select('instrument_id, updated_at');
       if (error) throw error;
-      const updatedAt = new Map((data as { instrument_id: string; updated_at: string }[]).map((r) => [r.instrument_id, r.updated_at]));
+      const updatedAt = new Map(
+        (data as { instrument_id: string; updated_at: string }[]).map((r) => [r.instrument_id, r.updated_at]),
+      );
       const threshold = new Date(Date.now() - maxAgeHours * 3600_000).toISOString();
       // まだ無い銘柄 → 古い銘柄の順
       const stale = targets
@@ -54,7 +56,13 @@ Deno.serve(async (req) => {
           failed.push(`${t.market}:${t.symbol}`);
         }
       }
-      return { targets: targets.length, stale: stale.length, updated, failed, remaining: stale.length - updated - failed.length };
+      return {
+        targets: targets.length,
+        stale: stale.length,
+        updated,
+        failed,
+        remaining: stale.length - updated - failed.length,
+      };
     });
     return json(summary);
   } catch (err) {

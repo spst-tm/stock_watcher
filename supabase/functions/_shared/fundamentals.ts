@@ -75,25 +75,37 @@ function series(res: TimeseriesResponse, type: SeriesType): { date: string; valu
 const daysBetween = (a: string, b: string) => Math.abs(Date.parse(b) - Date.parse(a)) / 86_400_000;
 
 /** 売上成長率: 直近四半期と約1年前の四半期を比べる。無ければ年度の前年比 */
-export function revenueGrowth(res: TimeseriesResponse): Pick<FundamentalsRow, 'revenue_growth' | 'revenue_growth_basis' | 'revenue_as_of'> {
+export function revenueGrowth(
+  res: TimeseriesResponse,
+): Pick<FundamentalsRow, 'revenue_growth' | 'revenue_growth_basis' | 'revenue_as_of'> {
   const q = series(res, 'quarterlyOperatingRevenue');
   const latest = q.at(-1);
   if (latest) {
     const yearAgo = q.find((p) => Math.abs(daysBetween(p.date, latest.date) - 365) <= 20);
     if (yearAgo && yearAgo.value > 0) {
-      return { revenue_growth: round(latest.value / yearAgo.value - 1), revenue_growth_basis: 'quarter', revenue_as_of: latest.date };
+      return {
+        revenue_growth: round(latest.value / yearAgo.value - 1),
+        revenue_growth_basis: 'quarter',
+        revenue_as_of: latest.date,
+      };
     }
   }
   const a = series(res, 'annualOperatingRevenue');
   const [prev, last] = a.slice(-2);
   if (prev && last && prev.value > 0) {
-    return { revenue_growth: round(last.value / prev.value - 1), revenue_growth_basis: 'year', revenue_as_of: last.date };
+    return {
+      revenue_growth: round(last.value / prev.value - 1),
+      revenue_growth_basis: 'year',
+      revenue_as_of: last.date,
+    };
   }
   return { revenue_growth: null, revenue_growth_basis: null, revenue_as_of: null };
 }
 
 /** 自己資本比率と ROE（同じ年度どうしで割る） */
-export function financials(res: TimeseriesResponse): Pick<FundamentalsRow, 'equity_ratio' | 'roe' | 'financials_as_of'> {
+export function financials(
+  res: TimeseriesResponse,
+): Pick<FundamentalsRow, 'equity_ratio' | 'roe' | 'financials_as_of'> {
   const equity = series(res, 'annualStockholdersEquity').at(-1);
   if (!equity || equity.value <= 0) return { equity_ratio: null, roe: null, financials_as_of: null };
   const assets = series(res, 'annualTotalAssets').find((p) => p.date === equity.date);
@@ -117,7 +129,9 @@ export async function fetchFundamentals(
 
   await wait();
   const chartQuery = new URLSearchParams({ range: '1y', interval: '1mo', events: 'div' });
-  const chartRes = await fetchWithRetry(`${YAHOO_CHART_URL}/${encodeURIComponent(ticker)}?${chartQuery}`, { headers: HEADERS }, {
+  const chartRes = await fetchWithRetry(`${YAHOO_CHART_URL}/${encodeURIComponent(ticker)}?${chartQuery}`, {
+    headers: HEADERS,
+  }, {
     fetch: opts.fetch,
     baseDelayMs: 3000,
   });
@@ -128,8 +142,14 @@ export async function fetchFundamentals(
   await wait();
   const period2 = Math.floor(now.getTime() / 1000);
   const period1 = period2 - 3 * 365 * 24 * 3600;
-  const tsQuery = new URLSearchParams({ type: TIMESERIES_TYPES.join(','), period1: String(period1), period2: String(period2) });
-  const tsRes = await fetchWithRetry(`${YAHOO_TIMESERIES_URL}/${encodeURIComponent(ticker)}?${tsQuery}`, { headers: HEADERS }, {
+  const tsQuery = new URLSearchParams({
+    type: TIMESERIES_TYPES.join(','),
+    period1: String(period1),
+    period2: String(period2),
+  });
+  const tsRes = await fetchWithRetry(`${YAHOO_TIMESERIES_URL}/${encodeURIComponent(ticker)}?${tsQuery}`, {
+    headers: HEADERS,
+  }, {
     fetch: opts.fetch,
     baseDelayMs: 3000,
   });
