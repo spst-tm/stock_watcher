@@ -1,4 +1,5 @@
--- 下落率の押し目の基準を銘柄ごとに選べるようにする（1年高値・半年高値・3年高値・200日移動平均）
+-- 下落率の押し目の基準を銘柄ごとに選べるようにする（1年高値・半年高値・3年高値・200日移動平均）。
+-- あわせて、押し目の既定を5段にする（既定の3段のままの銘柄に 4・5 段目を足す）
 --
 -- base_price（自分で決めた基準価格）が入っていればそちらが優先。null のとき base_ref で決める。
 -- 既定は high_1y（これまでの「52週高値」と同じ）。
@@ -21,3 +22,16 @@ where i.history_synced_at is not null
     select 1 from public.daily_prices p
     where p.instrument_id = i.id and p.date <= current_date - interval '3 years'
   );
+
+-- 押し目の既定を5段（−10 / −20 / −30 / −50 / −70%）に増やす。
+-- 既定の3段（下落率 10 / 20 / 30% のまま、ほかの段なし）の銘柄にだけ 4・5 段目を足す。自分で変えた銘柄には触らない
+insert into public.dip_levels (watch_id, user_id, step, kind, value)
+select w.id, w.user_id, d.step, 'drawdown_pct', d.value
+from public.watches w
+cross join (values (4, 50), (5, 70)) as d (step, value)
+where (
+    select array_agg(x.kind || ':' || x.value::numeric(14, 4)::text || ':' || x.step order by x.step)
+    from public.dip_levels x
+    where x.watch_id = w.id
+  ) = array['drawdown_pct:10.0000:1', 'drawdown_pct:20.0000:2', 'drawdown_pct:30.0000:3']
+on conflict (watch_id, step) do nothing;

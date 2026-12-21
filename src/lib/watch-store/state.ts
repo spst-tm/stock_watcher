@@ -41,7 +41,7 @@ export const MaxDipSteps = 10;
  * 銘柄を足したときに自動で入れる押し目（基準価格 = 52週高値からの下落率）。
  * あとから銘柄ごとに変えられる。supabase/migrations の既定値と同じにしておく。
  */
-export const DefaultDipDrawdowns = [10, 20, 30] as const;
+export const DefaultDipDrawdowns = [10, 20, 30, 50, 70] as const;
 export const MaxListNameLength = 50;
 
 export type IdFactory = () => string;
@@ -189,7 +189,7 @@ export function addWatch(
   return [setWatchLists(next, watchId, [...new Set([...current, ...listIds])]), watchId];
 }
 
-/** 押し目がまだ無いウォッチに、既定の3段（52週高値から −10% / −20% / −30%）を入れる */
+/** 押し目がまだ無いウォッチに、既定の5段（基準から −10% / −20% / −30% / −50% / −70%）を入れる */
 export function addDefaultDips(state: WatchState, watchId: string, newId: IdFactory = randomId): WatchState {
   if (dipLevelsOfWatch(state, watchId).length > 0) return state;
   let s = state;

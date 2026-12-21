@@ -17,7 +17,8 @@ import { useWatchSnapshots } from '@/hooks/use-market-data';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { CategoryLabel, categoryOf, ListCategories } from '@/lib/categories';
 import { isMockProvider } from '@/lib/market-data';
-import { sortWatches, WatchSortLabel, WatchSorts, type WatchSort } from '@/lib/sort';
+import { groupByReachedDepth, sortWatches, WatchSortLabel, WatchSorts, type WatchSort } from '@/lib/sort';
+import { dipStepName } from '@/lib/dips';
 import type { ListCategory, Watch, Watchlist } from '@/lib/types';
 import {
   listIdsOfWatch,
@@ -28,7 +29,7 @@ import {
   useWatchState,
   watchesInList,
 } from '@/lib/watch-store';
-import { ListColors, PressedOpacity, Size, Space, useTheme } from '@/theme';
+import { dipStepColor, ListColors, PressedOpacity, Radius, Size, Space, useTheme } from '@/theme';
 
 const ALL = 'all';
 const UNLISTED = 'unlisted';
@@ -66,6 +67,10 @@ export default function WatchScreen() {
       changeRate: snap?.quote?.changeRate ?? null,
     };
   });
+  // 到達している銘柄を Depth Level（到達したいちばん深い段）ごとに
+  const depthGroups = groupByReachedDepth(listed, (w) =>
+    (snapshots[w.id]?.dips ?? []).filter((d) => d.displayStatus === 'reached').map((d) => d.step),
+  );
   const nextSort = () => setSort(WatchSorts[(WatchSorts.indexOf(sort) + 1) % WatchSorts.length]);
 
   let reached = 0;
@@ -170,6 +175,35 @@ export default function WatchScreen() {
               </View>
             </View>
           ) : null}
+          {depthGroups.map((g) => (
+            <View key={g.step} style={styles.depthGroup}>
+              <View style={styles.depthHeader} accessibilityRole="header">
+                <View style={[styles.depthBar, { backgroundColor: dipStepColor(g.step) }]} />
+                <Text variant="heading" style={{ color: dipStepColor(g.step) }}>
+                  {dipStepName(g.step)}
+                </Text>
+                <Text variant="heading">に到達</Text>
+                <Text variant="caption" color="fgMuted" style={styles.depthCount}>
+                  {g.items.length} 銘柄
+                </Text>
+              </View>
+              <ListSection>
+                {g.items.map((w) => {
+                  const snap = snapshots[w.id];
+                  return snap ? (
+                    <WatchListRow
+                      key={w.id}
+                      snap={snap}
+                      category={categoryForWatch(w)}
+                      listColor={selectedList ? null : colorOf(firstListOf(w))}
+                      loading={market.loading}
+                      onPress={() => router.push({ pathname: '/watch/[id]', params: { id: w.id } })}
+                    />
+                  ) : null;
+                })}
+              </ListSection>
+            </View>
+          ))}
           <ListSection
             title={sectionTitle}
             trailing={
@@ -214,4 +248,8 @@ const styles = StyleSheet.create({
   category: { flexDirection: 'row', alignItems: 'center', gap: Space.s3 },
   categoryChips: { flex: 1, minWidth: 0 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: Space.s1, minHeight: 32 },
+  depthGroup: { gap: Space.s2 },
+  depthHeader: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
+  depthBar: { width: 4, height: 20, borderRadius: Radius.full, marginRight: Space.s1 },
+  depthCount: { marginLeft: 'auto' },
 });

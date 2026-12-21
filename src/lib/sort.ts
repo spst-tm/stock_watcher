@@ -43,3 +43,21 @@ export function sortWatches<T>(items: T[], sort: WatchSort, get: (item: T) => So
     })
     .map((x) => x.item);
 }
+
+/** 到達した押し目のまとまり（Depth Level ごと） */
+export type DepthGroup<T> = { step: number; items: T[] };
+
+/**
+ * 到達している銘柄を、到達したいちばん深い段（Depth Level）ごとにまとめる。深い段が先。
+ * reachedSteps: その銘柄で「到達」している段の番号（購入済み・スキップは含めない）
+ */
+export function groupByReachedDepth<T>(items: T[], reachedSteps: (item: T) => number[]): DepthGroup<T>[] {
+  const groups = new Map<number, T[]>();
+  for (const item of items) {
+    const steps = reachedSteps(item);
+    if (steps.length === 0) continue;
+    const deepest = Math.max(...steps);
+    groups.set(deepest, [...(groups.get(deepest) ?? []), item]);
+  }
+  return [...groups.entries()].sort((a, b) => b[0] - a[0]).map(([step, list]) => ({ step, items: list }));
+}
