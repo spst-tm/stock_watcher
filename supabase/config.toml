@@ -428,3 +428,18 @@ import_map = "./functions/deno.json"
 [functions.sync-instruments]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# 押し目・急落の判定と通知の送信。pg_cron から x-ingest-secret ヘッダーで呼ぶ
+[functions.evaluate-alerts]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+# アプリから呼ぶ通知まわり（公開鍵の取得・テスト通知）。テスト通知は関数の中でログインのトークンを確かめる
+[functions.push]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+# Safari でログインした本人に、ホーム画面のアプリへ入れるログインコードを出す。関数の中でトークンを確かめる
+[functions.login-code]
+verify_jwt = false
+import_map = "./functions/deno.json"

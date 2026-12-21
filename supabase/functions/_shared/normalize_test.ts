@@ -1,4 +1,5 @@
 import { assertEquals } from '@std/assert';
+import { errorMessage } from './auth.ts';
 import { addDays, normalizeDate, unixToDateIn, weekdaysBetween } from './dates.ts';
 import { fromJQuantsCode, normalizeJQuantsBar, normalizeJQuantsMaster, toJQuantsCode } from './jquants.ts';
 import { normalizeFinnhubNews, normalizeFinnhubSymbol, quoteToDailyBar } from './finnhub.ts';
@@ -236,4 +237,13 @@ Deno.test('JPX 上場銘柄一覧（xls）', () => {
     'ETF・ETN',
   ]]);
   assertEquals(rows[0].name, 'トヨタ自動車');
+});
+
+Deno.test('errorMessage は PostgrestError のようなオブジェクトも文字列にする', () => {
+  assertEquals(errorMessage(new Error('boom')), 'boom');
+  assertEquals(
+    errorMessage({ code: '42501', message: 'permission denied for table ingest_runs', details: null, hint: null }),
+    '[42501] permission denied for table ingest_runs',
+  );
+  assertEquals(errorMessage({ foo: 1 }), '{"foo":1}');
 });

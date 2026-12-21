@@ -1,12 +1,13 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ActionRow, FieldRow } from '@/components/form';
 import { ListSection } from '@/components/list';
 import { Text } from '@/components/text';
-import { sendSignInCode, verifySignInCode } from '@/lib/auth';
+import { sendSignInCode, useSession, verifySignInCode } from '@/lib/auth';
 import { showMessage } from '@/lib/dialog';
+import { isStandaloneApp } from '@/lib/pwa';
 import { Layout, Space, useTheme } from '@/theme';
 
 /** ログイン: メールアドレス → メールに届いたコード */
@@ -16,6 +17,14 @@ export default function SignInScreen() {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const session = useSession();
+  // ホーム画面に追加したアプリ（iPhone）: メールのリンクは Safari で開くので、Safari で出したコードを入れてもらう
+  const [standalone] = useState(isStandaloneApp);
+
+  // メールのリンクでログインできたら閉じる
+  useEffect(() => {
+    if (session && router.canGoBack()) router.back();
+  }, [session]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -45,10 +54,12 @@ export default function SignInScreen() {
       <Stack.Screen options={{ title: 'ログイン' }} />
       <View style={styles.inner}>
         <Text variant="bodySm" color="fgMuted">
-          ログインすると、iPhone と Web で同じウォッチリストを見たり編集したりできます。パスワードは要りません。
+          {standalone
+            ? 'ホーム画面のアプリでは、メールのリンクが Safari で開きます。次の順でログインしてください。\n1. メールを送り、届いたリンクを開く（Safari でログインします）\n2. Safari の設定画面で「ログインコードを出す」を押す\n3. このアプリに戻り、コードを入れる'
+            : `ログインすると、iPhone と Web で同じウォッチリストを見たり編集したりできます。パスワードは要りません。メールに届くリンクを、この${Platform.OS === 'web' ? 'ブラウザ' : 'iPhone'}で開くとログインします。`}
         </Text>
 
-        <ListSection title="メールアドレス" footer={sent ? `${email.trim()} にコードを送りました。届かないときは迷惑メールも見てください。` : undefined}>
+        <ListSection title="メールアドレス" footer={sent ? `${email.trim()} にログイン用のメールを送りました。メールの「Sign in」を開いてください。届かないときは迷惑メールも見てください。` : undefined}>
           <FieldRow
             label="メール"
             value={email}
@@ -64,11 +75,17 @@ export default function SignInScreen() {
             placeholder="you@example.com"
             autoFocus
           />
-          <ActionRow title={sent ? 'コードを送りなおす' : '確認コードを送る'} onPress={send} disabled={busy || !email.trim()} />
+          <ActionRow title={sent ? 'メールを送りなおす' : 'ログイン用のメールを送る'} onPress={send} disabled={busy || !email.trim()} />
         </ListSection>
 
-        {sent ? (
-          <ListSection title="確認コード" footer="メールに書かれた数字を入れてください。">
+        {sent || standalone ? (
+          <ListSection
+            title="コードでログイン"
+            footer={
+              standalone
+                ? 'Safari でログインしたあと、設定画面の「ログインコードを出す」で出た数字を入れてください。'
+                : 'メールに数字のコードが書かれている場合は、ここに入れてもログインできます。'
+            }>
             <FieldRow
               label="コード"
               value={code}
@@ -78,9 +95,9 @@ export default function SignInScreen() {
               autoComplete="one-time-code"
               textContentType="oneTimeCode"
               placeholder="123456"
-              autoFocus
+              autoFocus={!standalone}
             />
-            <ActionRow title="ログイン" onPress={verify} disabled={busy || !code.trim()} />
+            <ActionRow title="ログイン" onPress={verify} disabled={busy || !code.trim() || !email.trim()} />
           </ListSection>
         ) : null}
       </View>

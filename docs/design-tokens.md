@@ -61,4 +61,4 @@ SPICA の意味トークンに、株のための名前を付けているだけ�
 PR #7 の初版で使っていた名前（`bg` `bgElevated` `accent` `fgSubtle`、文字の `title1` `subheadline` `footnote` など）は、SPICA の値に付け替えて残してある（`@deprecated`）。新しいコードでは SPICA の名前を使う。
 **注意:** `variant="headline"` は SPICA の 36px の見出しになった。行の見出しには `heading`（18px）か `label`（14px 太字）を使う。
 
-設定タブの下部で、色と文字のトークンを確認できる。
+色と文字の見本は SPICA 側（spst-tm/design-system）で確認する。アプリの設定画面には置かない。

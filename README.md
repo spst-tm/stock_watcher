@@ -5,6 +5,7 @@
 - 構想: [docs/concept.md](docs/concept.md)
 - デザイントークン: [docs/design-tokens.md](docs/design-tokens.md)
 - 株価・ニュースのデータ取得: [docs/data-sources.md](docs/data-sources.md)
+- プッシュ通知（Web Push）: [docs/push-notifications.md](docs/push-notifications.md)
 
 ## 主な機能（予定）
 - ウォッチリスト／カテゴリ分け（1銘柄を複数リストに入れられる）

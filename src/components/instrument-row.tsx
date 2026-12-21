@@ -67,7 +67,7 @@ export function InstrumentRow({ instrument, quote, series, nextDip, nextDipStep,
           variant="caption"
           tabular
           numberOfLines={1}
-          style={{ color: dipColor, fontWeight: ring ? '700' : '400' }}
+          style={{ color: dipColor }}
           accessibilityLabel={nextDip != null ? `${dipLabel}（押し目 ${formatPrice(nextDip, instrument.currency)}）` : dipLabel}>
           {dipLabel}
         </Text>

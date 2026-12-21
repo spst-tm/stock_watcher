@@ -30,7 +30,7 @@ export function Chips({ items, selectedId, onSelect }: ChipsProps) {
               { backgroundColor: selected ? colors.inverse : pressed ? colors.fillStrong : colors.fillSubtle },
               pressed && { transform: [{ scale: 0.96 }] },
             ]}>
-            <Text variant="label" style={[styles.label, { color: selected ? colors.onInverse : colors.fg }]}>
+            <Text variant="label" style={[styles.label, { color: selected ? colors.onInverse : colors.fg, fontWeight: selected ? '700' : '400' }]}>
               {item.label}
             </Text>
           </Pressable>

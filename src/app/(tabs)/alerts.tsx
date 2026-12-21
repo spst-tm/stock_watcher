@@ -14,7 +14,7 @@ import { Layout, PressedOpacity, Space, useTheme } from '@/theme';
 
 /**
  * アラート: いまの株価で押し目に到達・接近している銘柄と、急落した銘柄。
- * 通知の履歴（alert_events）は引け後の判定ジョブができたらここに並べる。
+ * 引け後の判定ジョブ（supabase/functions/evaluate-alerts）は同じ規則で判定し、Web Push で知らせる。
  */
 export default function AlertsScreen() {
   const state = useWatchState();

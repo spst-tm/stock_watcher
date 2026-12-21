@@ -29,3 +29,20 @@ export function requireEnv(name: string): string {
   if (!value) throw new Error(`${name} is not set`);
   return value;
 }
+
+/** Error 以外（supabase-js の PostgrestError などのオブジェクト）も読める文字列にする */
+export function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === 'object') {
+    const e = err as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+    if (typeof e.message === 'string') {
+      return [e.code && `[${e.code}]`, e.message, e.details, e.hint].filter(Boolean).join(' ');
+    }
+    try {
+      return JSON.stringify(err);
+    } catch {
+      // 循環参照など
+    }
+  }
+  return String(err);
+}

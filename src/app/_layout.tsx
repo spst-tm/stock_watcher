@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { initAuth } from '@/lib/auth';
+import { registerServiceWorker } from '@/lib/push';
 import { FontAssets, useTheme } from '@/theme';
 
 // フォントを読み込むまでスプラッシュを出しておく
@@ -16,6 +17,8 @@ export default function RootLayout() {
 
   // ログイン状態を読み、ログイン中ならウォッチリストの同期を始める
   useEffect(() => initAuth(), []);
+  // Web 版: 通知を受け取り、押したら画面を開く Service Worker
+  useEffect(() => void registerServiceWorker(), []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
@@ -51,6 +54,7 @@ export default function RootLayout() {
         <Stack.Screen name="search" options={{ presentation: 'modal', title: '銘柄を追加' }} />
         <Stack.Screen name="lists" options={{ presentation: 'modal', title: 'リストを編集' }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: 'ログイン' }} />
+        <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );
