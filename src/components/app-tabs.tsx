@@ -7,7 +7,7 @@ import { useTheme } from '@/theme';
 export default function AppTabs() {
   const { colors } = useTheme();
   return (
-    <NativeTabs tintColor={colors.tint} minimizeBehavior="onScrollDown">
+    <NativeTabs tintColor={colors.accent} minimizeBehavior="onScrollDown">
       {Tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>

@@ -1,13 +1,19 @@
 import { SymbolView } from 'expo-symbols';
-import { TabList, TabSlot, TabTrigger, Tabs as RouterTabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
+import {
+  TabList,
+  TabSlot,
+  TabTrigger,
+  Tabs as RouterTabs,
+  type TabListProps,
+  type TabTriggerSlotProps,
+} from 'expo-router/ui';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/text';
 import { Tabs } from '@/components/tabs-config';
-import { Layout, Spacing, useTheme } from '@/theme';
+import { Layout, Radius, Spacing, useTheme } from '@/theme';
 
-/** Web: iOS のタブバーに見た目を合わせた下部タブ */
+/** Web: 画面下に浮いている丸いタブバー（Coinbase 風。iOS 26 の Liquid Glass タブバーとも形をそろえる） */
 export default function AppTabs() {
   return (
     <RouterTabs style={{ flex: 1 }}>
@@ -29,14 +35,10 @@ export default function AppTabs() {
 function TabBar({ children, ...props }: TabListProps) {
   const { colors } = useTheme();
   return (
-    <View
-      {...props}
-      // TabList の asChild には配列スタイルを渡せないので平坦化する
-      style={StyleSheet.flatten([
-        styles.bar,
-        { backgroundColor: colors.backgroundSecondary, borderTopColor: colors.separator },
-      ])}>
-      <View style={styles.inner}>{children}</View>
+    <View {...props} style={styles.dock} pointerEvents="box-none">
+      <View style={[styles.bar, { backgroundColor: colors.bgElevated2, borderColor: colors.line }]}>
+        {children}
+      </View>
     </View>
   );
 }
@@ -49,34 +51,38 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref' | 'children'> &
 
 function TabButton({ label, icon, isFocused, ...props }: TabButtonProps) {
   const { colors } = useTheme();
-  const color = isFocused ? colors.tint : colors.neutral;
   return (
-    <Pressable {...props} accessibilityRole="tab" accessibilityLabel={label} style={styles.button}>
-      <SymbolView name={{ ios: 'circle', web: icon }} size={24} tintColor={color} />
-      <Text variant="caption2" style={{ color, fontWeight: '500' }}>
-        {label}
-      </Text>
+    <Pressable
+      {...props}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: isFocused }}
+      style={[styles.button, isFocused && { backgroundColor: colors.bgElevated3 }]}>
+      <SymbolView name={{ ios: 'circle', web: icon }} size={26} tintColor={isFocused ? colors.accent : colors.fg} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingBottom: Spacing.xs,
+  dock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: Spacing.lg,
+    alignItems: 'center',
   },
-  inner: {
-    width: '100%',
-    maxWidth: Layout.maxContentWidth,
-    alignSelf: 'center',
+  bar: {
+    height: Layout.tabBarHeight,
+    padding: Spacing.xs + 2,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
     flexDirection: 'row',
+    gap: Spacing.xs,
   },
   button: {
-    flex: 1,
-    minHeight: 49,
+    width: Layout.tabBarHeight + 4,
+    borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.xxs,
-    paddingTop: Spacing.xs,
   },
 });

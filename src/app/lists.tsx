@@ -19,7 +19,7 @@ import {
   useWatchState,
   watchesInList,
 } from '@/lib/watch-store';
-import { FontFamily, Layout, PressedOpacity, Spacing, TextStyles, useTheme } from '@/theme';
+import { fontFamilyFor, Layout, PressedOpacity, Spacing, TextStyles, useTheme } from '@/theme';
 
 /** リスト（カテゴリ）の作成・名前変更・並べ替え・削除 */
 export default function ListsScreen() {
@@ -34,10 +34,10 @@ export default function ListsScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.backgroundGrouped }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerRight: () => <HeaderTextButton title="完了" bold onPress={() => router.back()} /> }} />
       <View style={styles.inner}>
-        <ListSection header="リスト" footer="名前をタップして変更できます。リストを消しても、銘柄の押し目設定は残ります。">
+        <ListSection title="リスト" footer="名前をタップして変更できます。リストを消しても、銘柄の押し目設定は残ります。">
           {lists.map((list, i) => (
             <ListEditRow
               key={list.id}
@@ -49,7 +49,7 @@ export default function ListsScreen() {
           ))}
         </ListSection>
 
-        <ListSection header="新しいリスト">
+        <ListSection title="新しいリスト">
           <View style={styles.row}>
             <TextInput
               value={newName}
@@ -57,10 +57,10 @@ export default function ListsScreen() {
               onSubmitEditing={add}
               maxLength={MaxListNameLength}
               placeholder="例: 高配当、米国テック"
-              placeholderTextColor={colors.labelTertiary}
+              placeholderTextColor={colors.fgSubtle}
               returnKeyType="done"
               accessibilityLabel="新しいリストの名前"
-              style={[styles.input, TextStyles.body, { color: colors.label, fontFamily: FontFamily.sans }]}
+              style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
             />
           </View>
           <ActionRow title="＋ リストを作成" onPress={add} disabled={!newName.trim()} />
@@ -87,7 +87,7 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
     if (ok) updateWatchState((s) => deleteList(s, list.id));
   };
 
-  const iconButton = (label: string, symbol: { ios: string; web: string }, onPress: () => void, disabled = false, tint = colors.tint) => (
+  const iconButton = (label: string, symbol: { ios: string; web: string }, onPress: () => void, disabled = false, tint = colors.accent) => (
     <Pressable
       onPress={onPress}
       disabled={disabled}
@@ -112,7 +112,7 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
         onSubmitEditing={commit}
         maxLength={MaxListNameLength}
         accessibilityLabel={`${list.name}の名前`}
-        style={[styles.input, TextStyles.body, { color: colors.label, fontFamily: FontFamily.sans }]}
+        style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
       />
       {iconButton('上へ', { ios: 'chevron.up', web: 'keyboard_arrow_up' }, () => updateWatchState((s) => moveList(s, list.id, -1)), isFirst)}
       {iconButton('下へ', { ios: 'chevron.down', web: 'keyboard_arrow_down' }, () => updateWatchState((s) => moveList(s, list.id, 1)), isLast)}
@@ -132,8 +132,6 @@ const styles = StyleSheet.create({
   },
   row: {
     minHeight: Layout.rowMinHeight,
-    paddingLeft: Spacing.lg,
-    paddingRight: Spacing.sm,
     paddingVertical: Spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',

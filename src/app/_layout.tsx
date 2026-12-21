@@ -1,28 +1,46 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavigationTheme } from 'expo-router';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import { useTheme } from '@/theme';
+import { FontAssets, useTheme } from '@/theme';
+
+// フォントを読み込むまでスプラッシュを出しておく
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
+  const [fontsLoaded, fontError] = useFonts(FontAssets);
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
+  }, [fontsLoaded, fontError]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navigationTheme: NavigationTheme = {
     ...base,
     colors: {
       ...base.colors,
-      primary: colors.tint,
-      background: colors.backgroundGrouped,
-      card: colors.backgroundSecondary,
-      text: colors.label,
-      border: colors.separator,
+      primary: colors.accent,
+      background: colors.bg,
+      card: colors.bgElevated,
+      text: colors.fg,
+      border: colors.line,
     },
   };
 
   return (
     <ThemeProvider value={navigationTheme}>
-      <StatusBar style="auto" />
-      {/* タブの上に、銘柄詳細（プッシュ）と検索・編集（シート）を重ねる */}
-      <Stack screenOptions={{ headerTintColor: colors.tint, headerBackButtonDisplayMode: 'minimal' }}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* タブの上に、銘柄詳細（プッシュ）と検索・編集（モーダル）を重ねる */}
+      <Stack
+        screenOptions={{
+          headerTintColor: colors.accent,
+          headerBackButtonDisplayMode: 'minimal',
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: colors.bg },
+          contentStyle: { backgroundColor: colors.bg },
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'ウォッチ' }} />
         <Stack.Screen name="watch/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="watch/[id]/dip" options={{ presentation: 'modal', title: '押し目' }} />

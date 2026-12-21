@@ -8,7 +8,7 @@ import { Text } from '@/components/text';
 import { getMarketDataProvider } from '@/lib/market-data';
 import type { Instrument, Market } from '@/lib/types';
 import { addWatch, findWatchByInstrument, sortedLists, updateWatchStateWith, useWatchState } from '@/lib/watch-store';
-import { FontFamily, Layout, Radius, Spacing, TextStyles, useTheme } from '@/theme';
+import { fontFamilyFor, Layout, Radius, Spacing, TextStyles, useTheme } from '@/theme';
 
 type MarketFilter = 'all' | Market;
 
@@ -50,7 +50,7 @@ export default function SearchScreen() {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.backgroundGrouped }}
+      style={{ backgroundColor: colors.bg }}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled">
       <View style={styles.inner}>
@@ -61,9 +61,9 @@ export default function SearchScreen() {
           autoCorrect={false}
           autoCapitalize="characters"
           placeholder="銘柄コード・名前（7203、トヨタ、AAPL）"
-          placeholderTextColor={colors.labelTertiary}
+          placeholderTextColor={colors.fgSubtle}
           accessibilityLabel="銘柄を検索"
-          style={[styles.search, TextStyles.body, { backgroundColor: colors.fillTertiary, color: colors.label, fontFamily: FontFamily.sans }]}
+          style={[styles.search, TextStyles.body, { backgroundColor: colors.bgElevated2, color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
         />
         <Segmented
           accessibilityLabel="市場"
@@ -76,7 +76,7 @@ export default function SearchScreen() {
           ]}
         />
         <ListSection
-          header={target ? `「${target.name}」に追加` : '追加先のリストがありません（未分類に入ります）'}
+          title={target ? `「${target.name}」に追加` : '追加先のリストがありません（未分類に入ります）'}
           footer="サンプルの銘柄から検索しています。">
           {results.length === 0 ? (
             <ListRow title="見つかりませんでした" />
@@ -89,7 +89,7 @@ export default function SearchScreen() {
                   title={inst.name}
                   onPress={() => add(inst)}
                   trailing={
-                    <Text variant="subheadline" color={watched ? 'labelTertiary' : 'labelSecondary'} tabular>
+                    <Text variant="subheadline" color={watched ? 'fgSubtle' : 'fgMuted'} tabular>
                       {watched ? 'ウォッチ中' : `${inst.market === 'JP' ? '東証' : '米国'} ${inst.symbol}`}
                     </Text>
                   }

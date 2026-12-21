@@ -99,7 +99,7 @@ export default function DipEditScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.backgroundGrouped }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen
         options={{
           title: `${step}段目の押し目`,
@@ -108,12 +108,12 @@ export default function DipEditScreen() {
         }}
       />
       <View style={styles.inner}>
-        <Text variant="subheadline" color="labelSecondary">
+        <Text variant="subheadline" color="fgMuted">
           {instrument.name}
           {price != null ? `・現在 ${formatPrice(price, currency)}` : ''}
         </Text>
 
-        <ListSection header="決め方">
+        <ListSection title="決め方">
           <SegmentedRow>
             <Segmented
               accessibilityLabel="押し目の決め方"
@@ -138,7 +138,7 @@ export default function DipEditScreen() {
         </ListSection>
 
         <ListSection
-          header="プレビュー"
+          title="プレビュー"
           footer={
             kind === 'drawdown_pct'
               ? snap?.basePrice != null
@@ -158,7 +158,7 @@ export default function DipEditScreen() {
         </ListSection>
 
         {level ? (
-          <ListSection header="状態" footer="「到達」は株価から自動で判定します。買ったら「購入済み」にすると、試算に反映されます。">
+          <ListSection title="状態" footer="「到達」は株価から自動で判定します。買ったら「購入済み」にすると、試算に反映されます。">
             <SegmentedRow>
               <Segmented
                 accessibilityLabel="状態"

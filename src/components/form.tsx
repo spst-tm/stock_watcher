@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Text } from '@/components/text';
-import { FontFamily, Layout, PressedOpacity, Radius, Spacing, TextStyles, useTheme, type ColorToken } from '@/theme';
+import { fontFamilyFor, Layout, PressedOpacity, Radius, Spacing, TextStyles, useTheme, type ColorToken } from '@/theme';
 
 type FieldRowProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -22,13 +22,13 @@ export function FieldRow({ label, unit, ...input }: FieldRowProps) {
         {label}
       </Text>
       <TextInput
-        placeholderTextColor={colors.labelTertiary}
-        style={[styles.input, TextStyles.body, { color: colors.label, fontFamily: FontFamily.sans, fontVariant: ['tabular-nums'] }]}
+        placeholderTextColor={colors.fgSubtle}
+        style={[styles.input, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined), fontVariant: ['tabular-nums'] }]}
         accessibilityLabel={label}
         {...input}
       />
       {unit ? (
-        <Text variant="body" color="labelSecondary">
+        <Text variant="body" color="fgMuted">
           {unit}
         </Text>
       ) : null}
@@ -42,8 +42,8 @@ export function TextArea(props: Omit<TextInputProps, 'style' | 'multiline'>) {
   return (
     <TextInput
       multiline
-      placeholderTextColor={colors.labelTertiary}
-      style={[styles.textArea, TextStyles.body, { color: colors.label, fontFamily: FontFamily.sans }]}
+      placeholderTextColor={colors.fgSubtle}
+      style={[styles.textArea, TextStyles.body, { color: colors.fg, fontFamily: fontFamilyFor('sans', undefined) }]}
       {...props}
     />
   );
@@ -63,7 +63,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.segmented, { backgroundColor: colors.fillTertiary }]}>
+      style={[styles.segmented, { backgroundColor: colors.bgElevated2 }]}>
       {options.map((opt) => {
         const selected = opt.value === value;
         return (
@@ -72,7 +72,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(opt.value)}
-            style={[styles.segment, selected && { backgroundColor: colors.backgroundTertiary }]}>
+            style={[styles.segment, selected && { backgroundColor: colors.bgElevated3 }]}>
             <Text variant="footnote" style={{ fontWeight: selected ? '600' : '400' }} numberOfLines={1}>
               {opt.label}
             </Text>
@@ -91,14 +91,14 @@ export function SegmentedRow({ children }: { children: ReactNode }) {
 type ActionRowProps = {
   title: string;
   onPress: () => void;
-  /** 既定は tint（操作色）。削除は loss */
+  /** 既定は accent（操作色）。削除は loss */
   color?: ColorToken;
   disabled?: boolean;
   align?: 'left' | 'center';
 };
 
 /** リスト内のボタン行（「押し目を追加」「削除」など） */
-export function ActionRow({ title, onPress, color = 'tint', disabled, align = 'left' }: ActionRowProps) {
+export function ActionRow({ title, onPress, color = 'accent', disabled, align = 'left' }: ActionRowProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -131,11 +131,11 @@ export function PillButton({ title, onPress, variant = 'tinted', disabled }: Pil
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.pill,
-        { backgroundColor: filled ? colors.tint : colors.fillTertiary },
+        { backgroundColor: filled ? colors.accent : colors.bgElevated2 },
         pressed && { opacity: PressedOpacity },
         disabled && { opacity: 0.4 },
       ]}>
-      <Text variant="subheadline" style={{ color: filled ? '#FFFFFF' : colors.tint, fontWeight: '600' }}>
+      <Text variant="subheadline" style={{ color: filled ? colors.fgOnColor : colors.accent, fontWeight: '600' }}>
         {title}
       </Text>
     </Pressable>
@@ -146,7 +146,7 @@ export function PillButton({ title, onPress, variant = 'tinted', disabled }: Pil
 export function HeaderTextButton({ title, onPress, bold, disabled }: { title: string; onPress: () => void; bold?: boolean; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.headerButton, (pressed || disabled) && { opacity: PressedOpacity }]}>
-      <Text variant="body" color="tint" style={{ fontWeight: bold ? '600' : '400' }}>
+      <Text variant="body" color="accent" style={{ fontWeight: bold ? '600' : '400' }}>
         {title}
       </Text>
     </Pressable>
@@ -156,7 +156,6 @@ export function HeaderTextButton({ title, onPress, bold, disabled }: { title: st
 const styles = StyleSheet.create({
   row: {
     minHeight: Layout.rowMinHeight,
-    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -164,7 +163,7 @@ const styles = StyleSheet.create({
   },
   label: { flexShrink: 0 },
   input: { flex: 1, minWidth: 0, textAlign: 'right', padding: 0, minHeight: 22 },
-  textArea: { minHeight: 88, padding: Spacing.lg, textAlignVertical: 'top' },
+  textArea: { minHeight: 88, paddingVertical: Spacing.md, paddingHorizontal: 0, textAlignVertical: 'top' },
   segmented: { flexDirection: 'row', borderRadius: Radius.md, padding: 2, gap: 2 },
   segment: {
     flex: 1,
@@ -174,7 +173,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md - 2,
     paddingHorizontal: Spacing.sm,
   },
-  segmentedRow: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  segmentedRow: { paddingVertical: Spacing.sm },
   pill: {
     minHeight: 34,
     paddingHorizontal: Spacing.lg,

@@ -60,6 +60,8 @@ export type WatchSnapshot = {
   watch: Watch;
   instrument: Instrument;
   quote: Quote | null;
+  /** 直近1年の日足（日付の昇順。まだ読めていなければ空） */
+  bars: DailyBar[];
   /** 52週高値 */
   high52: number | null;
   /** 下落率の基準に使う価格（ユーザー設定 → 52週高値） */
@@ -76,7 +78,7 @@ export function buildSnapshot(state: WatchState, watch: Watch, market: MarketDat
   const high52 = bars ? recentHigh(bars) : null;
   const basePrice = watch.basePrice ?? high52;
   const dips = resolveDips(dipLevelsOfWatch(state, watch.id), { basePrice, bars }, quote?.price ?? null);
-  return { watch, instrument, quote, high52, basePrice, dips, next: nextDip(dips) };
+  return { watch, instrument, quote, bars: bars ?? [], high52, basePrice, dips, next: nextDip(dips) };
 }
 
 /** ウォッチ中の全銘柄の表示用データ（watch.id → スナップショット） */

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
-import { ChangePill } from '@/components/change-pill';
+import { ChangeText } from '@/components/change-text';
 import { ActionRow, FieldRow, Segmented, SegmentedRow, TextArea } from '@/components/form';
 import { ListRow, ListSection } from '@/components/list';
 import { Text } from '@/components/text';
@@ -41,9 +41,9 @@ export default function WatchDetailScreen() {
 
   if (!watch || !instrument) {
     return (
-      <View style={[styles.missing, { backgroundColor: colors.backgroundGrouped }]}>
+      <View style={[styles.missing, { backgroundColor: colors.bg }]}>
         <Stack.Screen options={{ title: '' }} />
-        <Text variant="body" color="labelSecondary">
+        <Text variant="body" color="fgMuted">
           この銘柄はウォッチから外されています。
         </Text>
       </View>
@@ -85,12 +85,12 @@ export default function WatchDetailScreen() {
   else if (orderIssues.length > 0) dipFooter = `${orderIssues.join('・')}段目が上の段より高い価格になっています。`;
 
   return (
-    <ScrollView style={{ backgroundColor: colors.backgroundGrouped }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: instrument.name }} />
       <View style={styles.inner}>
         {/* 現在値 */}
         <View style={styles.hero}>
-          <Text variant="subheadline" color="labelSecondary" tabular>
+          <Text variant="subheadline" color="fgMuted" tabular>
             {instrument.market === 'JP' ? '東証' : '米国'} {instrument.symbol}
           </Text>
           <Text variant="title1" numberOfLines={2}>
@@ -99,15 +99,15 @@ export default function WatchDetailScreen() {
           {quote ? (
             <View style={styles.heroPrice}>
               <Text variant="priceHero">{formatPrice(quote.price, currency)}</Text>
-              <ChangePill rate={quote.changeRate} />
+              <ChangeText rate={quote.changeRate} />
             </View>
           ) : (
-            <Text variant="body" color="labelSecondary">
+            <Text variant="body" color="fgMuted">
               {market.loading ? '株価を読み込み中…' : '株価を取得できませんでした'}
             </Text>
           )}
           {high52 != null ? (
-            <Text variant="footnote" color="labelSecondary" tabular>
+            <Text variant="footnote" color="fgMuted" tabular>
               52週高値 {formatPrice(high52, currency)}
               {quote ? `（高値から ${formatChangeRate(quote.price / high52 - 1)}）` : ''}
             </Text>
@@ -115,7 +115,7 @@ export default function WatchDetailScreen() {
         </View>
 
         {/* 押し目 */}
-        <ListSection header="段階的な押し目" footer={dipFooter}>
+        <ListSection title="段階的な押し目" footer={dipFooter}>
           {dips.map((dip) => (
             <DipRow key={dip.id} dip={dip} currency={currency} basePrice={basePrice} onPress={() => openDip(dip.id)} />
           ))}
@@ -125,7 +125,7 @@ export default function WatchDetailScreen() {
         {/* 試算 */}
         {plan.totalShares > 0 ? (
           <ListSection
-            header="試算"
+            title="試算"
             footer={
               plan.incomplete
                 ? '価格が決まっていない段は含めていません。'
@@ -153,7 +153,7 @@ export default function WatchDetailScreen() {
         />
 
         {/* リスト */}
-        <ListSection header="入れるリスト" footer={lists.length === 0 ? 'ウォッチ画面の「リストを編集」から作れます。' : '1つの銘柄を複数のリストに入れられます。'}>
+        <ListSection title="入れるリスト" footer={lists.length === 0 ? 'ウォッチ画面の「リストを編集」から作れます。' : '1つの銘柄を複数のリストに入れられます。'}>
           {lists.map((list) => (
             <CheckRow key={list.id} title={list.name} checked={memberOf.has(list.id)} onPress={() => toggleList(list.id)} />
           ))}
@@ -161,7 +161,7 @@ export default function WatchDetailScreen() {
         </ListSection>
 
         {/* 優先度・メモ */}
-        <ListSection header="優先度">
+        <ListSection title="優先度">
           <SegmentedRow>
             <Segmented
               accessibilityLabel="優先度"
@@ -172,7 +172,7 @@ export default function WatchDetailScreen() {
           </SegmentedRow>
         </ListSection>
 
-        <ListSection header="メモ">
+        <ListSection title="メモ">
           <NoteField key={watch.id} watchId={watch.id} note={watch.note} />
         </ListSection>
 
@@ -185,10 +185,10 @@ export default function WatchDetailScreen() {
 }
 
 const statusColor: Record<ResolvedDip['displayStatus'], ColorToken> = {
-  pending: 'labelSecondary',
-  reached: 'label',
-  bought: 'labelSecondary',
-  skipped: 'labelTertiary',
+  pending: 'fgMuted',
+  reached: 'fg',
+  bought: 'fgMuted',
+  skipped: 'fgSubtle',
 };
 
 function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; currency: Currency; basePrice: number | null; onPress: () => void }) {
@@ -211,7 +211,7 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.dipRow, pressed && { opacity: PressedOpacity }]}>
       <View style={styles.dipStep}>
-        <Text variant="footnote" color="labelSecondary">
+        <Text variant="footnote" color="fgMuted">
           {dip.step}段目
         </Text>
       </View>
@@ -219,11 +219,11 @@ function DipRow({ dip, currency, basePrice, onPress }: { dip: ResolvedDip; curre
         <Text
           variant="headline"
           tabular
-          style={done ? { color: colors.labelTertiary, textDecorationLine: dip.displayStatus === 'skipped' ? 'line-through' : 'none' } : undefined}>
+          style={done ? { color: colors.fgSubtle, textDecorationLine: dip.displayStatus === 'skipped' ? 'line-through' : 'none' } : undefined}>
           {dip.targetPrice != null ? formatPrice(dip.targetPrice, currency) : '—'}
         </Text>
         {detail ? (
-          <Text variant="footnote" color="labelSecondary" tabular numberOfLines={1}>
+          <Text variant="footnote" color="fgMuted" tabular numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
@@ -249,7 +249,7 @@ function CheckRow({ title, checked, onPress }: { title: string; checked: boolean
       <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
         {title}
       </Text>
-      {checked ? <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={18} tintColor={colors.tint} /> : null}
+      {checked ? <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={18} tintColor={colors.accent} /> : null}
     </Pressable>
   );
 }
@@ -265,7 +265,7 @@ function BasePriceSection({ watchId, basePrice, high52, currency }: { watchId: s
 
   return (
     <ListSection
-      header="基準価格（下落率の押し目に使う）"
+      title="基準価格（下落率の押し目に使う）"
       footer={mode === 'auto' ? `直近52週の高値を使います${high52 != null ? `（いまは ${formatPrice(high52, currency)}）` : ''}。` : '入力した価格から何 % 下がったかで押し目を決めます。'}>
       <SegmentedRow>
         <Segmented
@@ -324,7 +324,6 @@ const styles = StyleSheet.create({
   heroPrice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: Spacing.xs },
   dipRow: {
     minHeight: Layout.instrumentRowHeight,
-    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -336,7 +335,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   checkRow: {
     minHeight: Layout.rowMinHeight,
-    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',

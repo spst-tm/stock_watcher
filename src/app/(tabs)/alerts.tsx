@@ -34,7 +34,7 @@ export default function AlertsScreen() {
     .filter((s) => s.rows.length > 0);
 
   return (
-    <Screen title="アラート" subtitle="いまの株価で判定しています">
+    <Screen title="アラート">
       {sections.length === 0 ? (
         <EmptyState
           symbol={{ ios: 'bell.badge', android: 'notifications', web: 'notifications' }}
@@ -42,11 +42,16 @@ export default function AlertsScreen() {
           message="押し目に到達・接近した銘柄や、急落した銘柄がここに並びます。"
         />
       ) : (
-        sections.map((section) => (
+        sections.map((section, i) => (
           <ListSection
             key={section.kind}
-            header={AlertKindLabel[section.kind]}
-            footer={section.kind === 'dip_near' ? '押し目まで 3% 以内の段です。' : section.kind === 'sharp_drop' ? '前日比 −5% 以下の銘柄です。' : undefined}>
+            title={AlertKindLabel[section.kind]}
+            footer={[
+              section.kind === 'dip_near' ? '押し目まで 3% 以内の段です。' : section.kind === 'sharp_drop' ? '前日比 −5% 以下の銘柄です。' : null,
+              i === sections.length - 1 ? 'いまの株価で判定しています。' : null,
+            ]
+              .filter(Boolean)
+              .join('')}>
             {section.rows.map(({ alert, snap }) => (
               <AlertRow key={`${alert.kind}:${alert.watchId}:${alert.dipLevelId ?? ''}`} alert={alert} snap={snap} />
             ))}
@@ -78,7 +83,7 @@ function AlertRow({ alert, snap }: { alert: AlertCandidate; snap: WatchSnapshot 
         <Text variant="headline" numberOfLines={1}>
           {instrument.name}
         </Text>
-        <Text variant="footnote" color="labelSecondary" tabular numberOfLines={1}>
+        <Text variant="footnote" color="fgMuted" tabular numberOfLines={1}>
           {detail}
         </Text>
       </View>
@@ -90,7 +95,6 @@ function AlertRow({ alert, snap }: { alert: AlertCandidate; snap: WatchSnapshot 
 const styles = StyleSheet.create({
   row: {
     minHeight: Layout.instrumentRowHeight,
-    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
