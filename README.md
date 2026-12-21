@@ -4,6 +4,7 @@
 
 - 構想: [docs/concept.md](docs/concept.md)
 - デザイントークン: [docs/design-tokens.md](docs/design-tokens.md)
+- 株価・ニュースのデータ取得: [docs/data-sources.md](docs/data-sources.md)
 
 ## 主な機能（予定）
 - ウォッチリスト／カテゴリ分け（1銘柄を複数リストに入れられる）
@@ -15,7 +16,8 @@
 | | |
 | --- | --- |
 | アプリ | Expo SDK 58（React Native）＋ Expo Router。iOS と Web を1つのコードで作る |
-| バックエンド | Supabase（Postgres・認証・RLS） |
+| バックエンド | Supabase（Postgres・認証・RLS・Edge Functions・pg_cron） |
+| データ | 日本株 J-Quants、米国株 Finnhub（＋任意で Tiingo）、ニュース Google ニュース RSS / Finnhub |
 | デザイン | Apple HIG ベースの独自トークン（`src/theme/`） |
 
 ```
@@ -24,9 +26,11 @@ src/
   components/   共通コンポーネント（Text, Screen, ListSection, InstrumentRow など）
   theme/        デザイントークン（色・文字・余白）と useTheme()
   lib/          Supabase クライアント、型、数値の整形
+  lib/market-data/ 株価・ニュースの取得口（MarketDataProvider と Supabase 実装）
   data/         画面確認用のサンプルデータ（API につないだら消す）
 supabase/
-  migrations/   DB スキーマ（RLS 込み）
+  migrations/   DB スキーマ（RLS 込み）と定期実行の登録
+  functions/    取り込み用 Edge Functions（Deno）
   seed.sql      ローカル開発用の銘柄マスタ
 ```
 
