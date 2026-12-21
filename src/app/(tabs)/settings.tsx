@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { signOut, useSession } from '@/lib/auth';
 import { confirmDestructive, showMessage } from '@/lib/dialog';
+import { disablePush, enablePush, sendTestPush, usePushState, type PushState } from '@/lib/push';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { resetWatchState, takeSyncNotice, useSyncStatus, type SyncStatus } from '@/lib/watch-store';
 import { Radius, SpicaTextStyles, Space, useTheme, type ColorToken } from '@/theme';
@@ -50,6 +51,82 @@ function syncLabel(status: SyncStatus): string {
   }
 }
 
+const pushFooter: Record<PushState['kind'], string> = {
+  unsupported: 'このブラウザでは通知を受け取れません。iPhone は Safari でホーム画面に追加して使ってください。',
+  'needs-install':
+    'iPhone では、Safari の共有ボタンから「ホーム画面に追加」をして、ホーム画面のアイコンから開くと通知をオンにできます。',
+  denied: '通知が許可されていません。iPhone は設定アプリの「通知」で Stock Watcher を許可してください。',
+  off: '押し目に到達・接近したときと急落したときに、引け後（日本株 17 時半ごろ、米国株 朝 7 時ごろ）に知らせます。',
+  on: '押し目に到達・接近したときと急落したときに、引け後（日本株 17 時半ごろ、米国株 朝 7 時ごろ）に知らせます。',
+};
+
+/** 通知（Web 版だけ。ホーム画面に追加した iPhone の Web 版にも届く） */
+function NotificationSection({ signedIn }: { signedIn: boolean }) {
+  const [state, refresh] = usePushState();
+  const [busy, setBusy] = useState(false);
+  if (!state) return null;
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      showMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+
+  const footer = !signedIn && (state.kind === 'off' || state.kind === 'on') ? 'ログインすると通知をオンにできます。' : pushFooter[state.kind];
+  return (
+    <ListSection title="通知" footer={footer}>
+      {state.kind === 'on' ? (
+        <>
+          <ListRow title="この端末の通知" detail="オン" />
+          <ListRow
+            title="テスト通知を送る"
+            trailing={<Text variant="bodySm" color={busy ? 'fgMuted' : 'primary'}>{busy ? '送信中…' : '送る'}</Text>}
+            onPress={
+              busy
+                ? undefined
+                : () =>
+                    run(async () => {
+                      const sent = await sendTestPush();
+                      if (sent === 0) throw new Error('通知を送れませんでした。いちど通知をオフにして、オンにし直してください。');
+                    })
+            }
+          />
+          <ListRow
+            title="この端末の通知をオフにする"
+            trailing={<Text variant="bodySm" color="danger">オフにする</Text>}
+            onPress={busy ? undefined : () => run(disablePush)}
+          />
+        </>
+      ) : state.kind === 'off' && signedIn ? (
+        <ListRow
+          title="通知をオンにする"
+          trailing={<Text variant="bodySm" color={busy ? 'fgMuted' : 'primary'}>{busy ? '設定中…' : 'オンにする'}</Text>}
+          onPress={busy ? undefined : () => run(enablePush)}
+        />
+      ) : (
+        <ListRow
+          title="この端末の通知"
+          detail={
+            state.kind === 'needs-install'
+              ? 'ホーム画面に追加が必要'
+              : state.kind === 'denied'
+                ? '許可されていません'
+                : state.kind === 'unsupported'
+                  ? '使えません'
+                  : 'ログインが必要'
+          }
+        />
+      )}
+    </ListSection>
+  );
+}
+
 export default function SettingsScreen() {
   const session = useSession();
   const status = useSyncStatus();
@@ -81,7 +158,8 @@ export default function SettingsScreen() {
               title="ログアウト"
               trailing={<Text variant="bodySm" color="danger">ログアウト</Text>}
               onPress={async () => {
-                if (await confirmDestructive('ログアウトしますか？', 'この端末からウォッチリストが消えます（Supabase には残ります）。', 'ログアウト')) {
+                if (await confirmDestructive('ログアウトしますか？', 'この端末からウォッチリストが消え、通知も止まります（Supabase には残ります）。', 'ログアウト')) {
+                  await disablePush().catch(() => undefined);
                   await signOut();
                 }
               }}
@@ -91,6 +169,8 @@ export default function SettingsScreen() {
           <ListRow title="ログイン" onPress={isSupabaseConfigured ? () => router.push('/sign-in') : undefined} detail={isSupabaseConfigured ? undefined : '設定なし'} />
         )}
       </ListSection>
+
+      {Platform.OS === 'web' ? <NotificationSection signedIn={!!session} /> : null}
 
       <ListSection title="接続">
         <ListRow title="Supabase" detail={isSupabaseConfigured ? '設定ずみ' : 'まだ'} />
