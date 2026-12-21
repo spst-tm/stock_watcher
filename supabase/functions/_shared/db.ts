@@ -1,7 +1,7 @@
 /** service_role で Supabase に書き込む処理 */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { type DailyBarRow, type InstrumentRow, type Market, type NewsRow, type TargetInstrument } from './types.ts';
-import { requireEnv } from './auth.ts';
+import { errorMessage, requireEnv } from './auth.ts';
 
 export function createServiceClient(): SupabaseClient {
   // Edge Functions には SUPABASE_URL と SUPABASE_SERVICE_ROLE_KEY が自動で入る
@@ -110,7 +110,7 @@ export async function withRun<T extends Record<string, unknown>>(
       .eq('id', id);
     return summary;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     await db.from('ingest_runs').update({ status: 'failed', error: message, finished_at: new Date().toISOString() })
       .eq('id', id);
     throw err;
