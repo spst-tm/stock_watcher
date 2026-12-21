@@ -11,7 +11,7 @@ import { emptyState, type WatchState } from './state';
 // 行の形（DB の列名）
 // ---------------------------------------------------------------------------
 
-type WatchlistRow = { id: string; name: string; sort_order: number };
+type WatchlistRow = { id: string; name: string; sort_order: number; category: Watchlist['category']; color: Watchlist['color'] };
 type WatchRow = {
   id: string;
   instrument_id: string;
@@ -36,7 +36,7 @@ type InstrumentRow = Pick<Instrument, 'id' | 'market' | 'symbol' | 'name' | 'cur
 
 const num = (v: number | string | null): number | null => (v == null ? null : Number(v));
 
-const toListRow = (l: Watchlist): WatchlistRow => ({ id: l.id, name: l.name, sort_order: l.sortOrder });
+const toListRow = (l: Watchlist): WatchlistRow => ({ id: l.id, name: l.name, sort_order: l.sortOrder, category: l.category ?? null, color: l.color ?? null });
 const toWatchRow = (w: Watch): WatchRow => ({
   id: w.id,
   instrument_id: w.instrumentId,
@@ -139,7 +139,7 @@ export async function pushOps(client: SupabaseClient, ops: SyncOps): Promise<voi
 /** 自分のウォッチリストを全部読む */
 export async function fetchRemoteState(client: SupabaseClient): Promise<WatchState> {
   const [lists, watches, entries, dips] = await Promise.all([
-    client.from('watchlists').select('id, name, sort_order').order('sort_order'),
+    client.from('watchlists').select('id, name, sort_order, category, color').order('sort_order'),
     client.from('watches').select('id, instrument_id, note, priority, base_price, created_at, instrument:instruments(id, market, symbol, name, currency)'),
     client.from('watchlist_entries').select('watchlist_id, watch_id, sort_order'),
     client.from('dip_levels').select('id, watch_id, step, kind, value, shares, status, bought_price, reached_at'),
@@ -162,7 +162,7 @@ export async function fetchRemoteState(client: SupabaseClient): Promise<WatchSta
     origin: 'user',
     instruments,
     watches: watchMap,
-    watchlists: (check(lists) as WatchlistRow[]).map((l) => ({ id: l.id, name: l.name, sortOrder: l.sort_order })),
+    watchlists: (check(lists) as WatchlistRow[]).map((l) => ({ id: l.id, name: l.name, sortOrder: l.sort_order, category: l.category ?? null, color: l.color ?? null })),
     entries: (check(entries) as EntryRow[]).map((e) => ({ watchlistId: e.watchlist_id, watchId: e.watch_id, sortOrder: e.sort_order })),
     dipLevels: (check(dips) as DipRow[]).map((d) => ({
       id: d.id,

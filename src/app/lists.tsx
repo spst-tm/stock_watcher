@@ -1,12 +1,12 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { ChevronDown, ChevronUp, Trash2, type LucideIcon } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Trash2, type LucideIcon } from 'lucide-react-native';
 
 import { ActionRow, HeaderTextButton } from '@/components/form';
 import { ListSection } from '@/components/list';
 import { confirmDestructive, runOrShowError, showMessage } from '@/lib/dialog';
-import type { Watchlist } from '@/lib/types';
+import type { ListColor, Watchlist } from '@/lib/types';
 import {
   addPresetList,
   createList,
@@ -15,6 +15,7 @@ import {
   MaxListNameLength,
   moveList,
   renameList,
+  setListColor,
   sortedLists,
   updateWatchState,
   updateWatchStateWith,
@@ -22,7 +23,19 @@ import {
   watchesInList,
   type ListPreset,
 } from '@/lib/watch-store';
-import { fontFor, Layout, PressedOpacity, Size, Space, TextStyles, useTheme } from '@/theme';
+import {
+  fontFor,
+  Layout,
+  ListColorLabel,
+  ListColorNames,
+  ListColors,
+  PressedOpacity,
+  Radius,
+  Size,
+  Space,
+  TextStyles,
+  useTheme,
+} from '@/theme';
 
 /** リスト（カテゴリ）の作成・名前変更・並べ替え・削除 */
 export default function ListsScreen() {
@@ -55,7 +68,7 @@ export default function ListsScreen() {
     <ScrollView style={{ backgroundColor: colors.bg100 }} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ headerRight: () => <HeaderTextButton title="完了" bold onPress={() => router.back()} /> }} />
       <View style={styles.inner}>
-        <ListSection title="リスト" footer="名前をタップして変更できます。リストを消しても、銘柄の押し目設定は残ります。">
+        <ListSection title="リスト" footer="名前をタップして変更できます。色はウォッチの一覧でリストを見分ける目印になります。リストを消しても、銘柄の押し目設定は残ります。">
           {lists.map((list, i) => (
             <ListEditRow
               key={list.id}
@@ -129,20 +142,50 @@ function ListEditRow({ list, count, isFirst, isLast }: { list: Watchlist; count:
     </Pressable>
   );
 
+  const setColor = (color: ListColor | null) => updateWatchState((s) => setListColor(s, list.id, color));
+
   return (
-    <View style={styles.row}>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        onBlur={commit}
-        onSubmitEditing={commit}
-        maxLength={MaxListNameLength}
-        accessibilityLabel={`${list.name}の名前`}
-        style={[styles.input, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400') }]}
-      />
-      {iconButton('上へ', ChevronUp, () => updateWatchState((s) => moveList(s, list.id, -1)), isFirst)}
-      {iconButton('下へ', ChevronDown, () => updateWatchState((s) => moveList(s, list.id, 1)), isLast)}
-      {iconButton('削除', Trash2, remove, false, colors.loss)}
+    <View>
+      <View style={styles.row}>
+        {list.color ? <View style={[styles.nameDot, { backgroundColor: ListColors[list.color] }]} /> : null}
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          onBlur={commit}
+          onSubmitEditing={commit}
+          maxLength={MaxListNameLength}
+          accessibilityLabel={`${list.name}の名前`}
+          style={[styles.input, TextStyles.body, { color: colors.fg, ...fontFor('sans', '400') }]}
+        />
+        {iconButton('上へ', ChevronUp, () => updateWatchState((s) => moveList(s, list.id, -1)), isFirst)}
+        {iconButton('下へ', ChevronDown, () => updateWatchState((s) => moveList(s, list.id, 1)), isLast)}
+        {iconButton('削除', Trash2, remove, false, colors.loss)}
+      </View>
+      <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel={`${list.name}の色`}>
+        <Pressable
+          onPress={() => setColor(null)}
+          accessibilityRole="radio"
+          accessibilityLabel="色なし"
+          accessibilityState={{ checked: !list.color }}
+          hitSlop={4}
+          style={[styles.swatch, { borderColor: !list.color ? colors.fg : colors.lineStrong, borderWidth: !list.color ? 2 : 1 }]}
+        />
+        {ListColorNames.map((c) => {
+          const selected = list.color === c;
+          return (
+            <Pressable
+              key={c}
+              onPress={() => setColor(c)}
+              accessibilityRole="radio"
+              accessibilityLabel={ListColorLabel[c]}
+              accessibilityState={{ checked: selected }}
+              hitSlop={4}
+              style={({ pressed }) => [styles.swatch, { backgroundColor: ListColors[c] }, pressed && { opacity: PressedOpacity }]}>
+              {selected ? <Check size={Size.iconSm} color={colors.bg100} strokeWidth={2} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -166,5 +209,21 @@ const styles = StyleSheet.create({
     gap: Space.s1,
   },
   input: { flex: 1, minWidth: 0, padding: 0, minHeight: 36 },
+  nameDot: { width: 10, height: 10, borderRadius: Radius.full, marginRight: Space.s1 },
+  swatches: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Space.s3,
+    paddingLeft: Space.s4,
+    paddingRight: Space.s4,
+    paddingBottom: Space.s3,
+  },
+  swatch: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   iconButton: { width: Layout.minTouchTarget, height: Layout.minTouchTarget, alignItems: 'center', justifyContent: 'center' },
 });

@@ -10,6 +10,8 @@ type ListSectionProps = {
   title?: string;
   /** 見出しの右に置く小さな補足（「6 銘柄」「7 日間」など） */
   meta?: string;
+  /** 見出しの右に置く操作（並び替えなど。meta より優先） */
+  trailing?: ReactNode;
   /** 見出しを押せるようにする（右に › を出す） */
   onPressTitle?: () => void;
   footer?: string;
@@ -17,7 +19,7 @@ type ListSectionProps = {
 };
 
 /** SPICA の iOS グループ（.sp-ios-group）: surface の角丸カードに行を並べ、行の間に line を引く */
-export function ListSection({ title, meta, onPressTitle, footer, children }: ListSectionProps) {
+export function ListSection({ title, meta, trailing, onPressTitle, footer, children }: ListSectionProps) {
   const { colors } = useTheme();
   const rows = Children.toArray(children);
   return (
@@ -32,11 +34,12 @@ export function ListSection({ title, meta, onPressTitle, footer, children }: Lis
             <Text variant="heading">{title}</Text>
             {onPressTitle ? <ChevronRight size={Size.iconSm} color={colors.fgMuted} strokeWidth={1.5} /> : null}
           </Pressable>
-          {meta ? (
-            <Text variant="caption" color="fgMuted">
-              {meta}
-            </Text>
-          ) : null}
+          {trailing ??
+            (meta ? (
+              <Text variant="caption" color="fgMuted">
+                {meta}
+              </Text>
+            ) : null)}
         </View>
       ) : null}
       {rows.length > 0 ? (

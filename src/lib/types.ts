@@ -30,12 +30,22 @@ export type Watch = {
   createdAt: string;
 };
 
-/** リスト（カテゴリ） */
+/** リストのカテゴリ（一覧で見る指標が変わる）。配当 / 優待 / ハイグロース / 安定 */
+export type ListCategory = 'dividend' | 'perks' | 'growth' | 'stable';
+
+/** リスト */
 export type Watchlist = {
   id: string;
   name: string;
   sortOrder: number;
+  /** null（または未設定）はカテゴリなし。表示ではリスト名から推測する */
+  category?: ListCategory | null;
+  /** 目印の色（src/theme の ListColorNames）。null は色なし */
+  color?: ListColor | null;
 };
+
+/** リストの目印の色の名前（値は SPICA の表現色 spark-*） */
+export type ListColor = 'orange' | 'yellow' | 'lime' | 'cyan' | 'blue' | 'violet' | 'pink';
 
 /** リストとウォッチの対応（多対多） */
 export type WatchlistEntry = {
@@ -71,6 +81,21 @@ export type DipStatus = 'pending' | 'reached' | 'bought' | 'skipped';
 
 /** アラートの種類 */
 export type AlertKind = 'dip_reached' | 'dip_near' | 'sharp_drop';
+
+/** 銘柄の指標（Supabase の instrument_fundamentals）。取れなかった項目は null */
+export type Fundamentals = {
+  /** 直近1年の1株配当の合計（銘柄の通貨）。利回りは現在値で割って出す */
+  dividendTtm: number | null;
+  /** 売上成長率（0.25 = +25%） */
+  revenueGrowth: number | null;
+  /** quarter: 直近四半期の前年同期比 / year: 前年比 */
+  revenueGrowthBasis: 'quarter' | 'year' | null;
+  /** 自己資本比率（0.4 = 40%） */
+  equityRatio: number | null;
+  /** ROE（0.1 = 10%） */
+  roe: number | null;
+  updatedAt: string | null;
+};
 
 export type Quote = {
   price: number;

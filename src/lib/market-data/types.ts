@@ -2,7 +2,7 @@
  * 株価データの取得口。アプリはこのインターフェースだけを使う。
  * 実装: モック（mock.ts）と Supabase（instruments / daily_prices / news_items を読む）。
  */
-import type { Instrument, Market, Quote } from '../types';
+import type { Fundamentals, Instrument, Market, Quote } from '../types';
 
 /** 日足1本（Supabase の daily_prices と同じ形。価格は分割調整済み） */
 export type DailyBar = {
@@ -22,6 +22,8 @@ export interface MarketDataProvider {
   getQuotes(instruments: Instrument[]): Promise<Record<string, Quote>>;
   /** 日足（日付の昇順） */
   getDailyBars(instrument: Instrument, opts: { from: string; to?: string }): Promise<DailyBar[]>;
+  /** 指標（instrument.id をキーにした辞書。まだ取り込んでいない銘柄は含めない） */
+  getFundamentals(instruments: Instrument[]): Promise<Record<string, Fundamentals>>;
 }
 
 /** 関連ニュース1件 */

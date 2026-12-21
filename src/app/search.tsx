@@ -42,7 +42,7 @@ export default function SearchScreen() {
     const existing = findWatchByInstrument(state, instrument.id);
     const watchId = existing
       ? existing.id
-      : updateWatchStateWith((s) => addWatch(s, instrument, target ? [target.id] : []));
+      : updateWatchStateWith((s) => addWatch(s, instrument, target ? [target.id] : [], { defaultDips: true }));
     // 追加したら詳細へ進み、続けて押し目を設定する
     router.dismiss();
     router.push({ pathname: '/watch/[id]', params: { id: watchId } });

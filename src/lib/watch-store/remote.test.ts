@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Instrument } from '../types';
 import { diffState, isEmptyOps } from './remote';
-import { addDipLevel, addWatch, createList, emptyState, removeDipLevel, removeWatch, renameList } from './state';
+import { addDipLevel, addWatch, createList, emptyState, removeDipLevel, removeWatch, renameList, setListCategory } from './state';
 
 let n = 0;
 const id = () => `id${++n}`;
@@ -22,7 +22,7 @@ describe('diffState', () => {
   it('空から作ると、親から順に全部書く', () => {
     const { s, list, watch } = base();
     const ops = diffState(emptyState, s);
-    expect(ops.upsertLists).toEqual([{ id: list, name: '長期', sort_order: 0 }]);
+    expect(ops.upsertLists).toEqual([{ id: list, name: '長期', sort_order: 0, category: null, color: null }]);
     expect(ops.upsertWatches).toMatchObject([{ id: watch, instrument_id: 'i-7203', priority: 'medium', base_price: null }]);
     expect(ops.upsertEntries).toEqual([{ watchlist_id: list, watch_id: watch, sort_order: 0 }]);
     expect(ops.upsertDips.map((d) => d.step)).toEqual([1, 2]);
@@ -32,7 +32,7 @@ describe('diffState', () => {
   it('変わったものだけを書く', () => {
     const { s, list } = base();
     const ops = diffState(s, renameList(s, list, '配当'));
-    expect(ops.upsertLists).toEqual([{ id: list, name: '配当', sort_order: 0 }]);
+    expect(ops.upsertLists).toEqual([{ id: list, name: '配当', sort_order: 0, category: null, color: null }]);
     expect(ops.upsertWatches).toEqual([]);
     expect(ops.upsertDips).toEqual([]);
     expect(isEmptyOps(diffState(s, s))).toBe(true);
@@ -51,5 +51,14 @@ describe('diffState', () => {
     expect(ops.deleteEntries).toEqual([{ watchlistId: list, watchId: watch }]);
     expect(ops.deleteDips.sort()).toEqual([d1, d2].sort());
     expect(ops.deleteWatches).toEqual([watch]);
+  });
+});
+
+describe('リストのカテゴリ', () => {
+  it('カテゴリを変えるとリストだけ書く', () => {
+    const { s, list } = base();
+    const ops = diffState(s, setListCategory(s, list, 'perks'));
+    expect(ops.upsertLists).toEqual([{ id: list, name: '長期', sort_order: 0, category: 'perks', color: null }]);
+    expect(ops.upsertWatches).toEqual([]);
   });
 });

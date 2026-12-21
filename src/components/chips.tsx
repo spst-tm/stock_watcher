@@ -1,9 +1,10 @@
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Space, useTheme } from '@/theme';
 
-type Chip = { id: string; label: string };
+/** color: ラベルの前に小さな丸を出す（リストの目印の色） */
+type Chip = { id: string; label: string; color?: string | null };
 
 type ChipsProps = {
   items: Chip[];
@@ -30,6 +31,7 @@ export function Chips({ items, selectedId, onSelect }: ChipsProps) {
               { backgroundColor: selected ? colors.inverse : pressed ? colors.fillStrong : colors.fillSubtle },
               pressed && { transform: [{ scale: 0.96 }] },
             ]}>
+            {item.color ? <View style={[styles.dot, { backgroundColor: item.color }]} /> : null}
             <Text variant="label" style={[styles.label, { color: selected ? colors.onInverse : colors.fg, fontWeight: selected ? '700' : '400' }]}>
               {item.label}
             </Text>
@@ -46,7 +48,10 @@ const styles = StyleSheet.create({
     height: 32,
     paddingHorizontal: Space.s3,
     borderRadius: Radius.full,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Space.s2,
   },
+  dot: { width: 8, height: 8, borderRadius: Radius.full },
   label: { fontSize: 13, lineHeight: 20 },
 });
