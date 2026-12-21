@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dipTargetPrice, findOrderIssues, nextDip, recentHigh, referencePrice, resolveDips, simpleMovingAverage, summarizePlan } from './dips';
+import { currentDepth, dipTargetPrice, findOrderIssues, nextDip, recentHigh, referencePrice, resolveDips, simpleMovingAverage, summarizePlan } from './dips';
 import type { DailyBar } from './market-data/types';
 import type { DipLevel } from './types';
 
@@ -127,5 +127,42 @@ describe('押し目の基準', () => {
   it('200日移動平均は200本そろわなければ出さない', () => {
     expect(referencePrice('sma_200', series(199, () => 10))).toBeNull();
     expect(referencePrice('sma_200', series(250, (i) => (i < 50 ? 0 : 10)))).toBe(10);
+  });
+});
+
+describe('currentDepth', () => {
+  const ladder = (price: number | null, over: Partial<DipLevel>[] = []) =>
+    currentDepth(
+      resolveDips(
+        [90, 80, 70, 50, 30].map((value, i) => level({ step: i + 1, value, ...over[i] })),
+        { basePrice: null },
+        price,
+      ),
+      price,
+    );
+
+  it('まだどの段にも届いていなければ、次は Lv.1', () => {
+    const r = ladder(95);
+    expect(r.current).toBeNull();
+    expect(r.upcoming?.step).toBe(1);
+  });
+
+  it('いちばん深く届いた段がいまの Depth、その次が次の段', () => {
+    const r = ladder(75);
+    expect(r.current?.step).toBe(2);
+    expect(r.upcoming?.step).toBe(3);
+  });
+
+  it('購入済みの段も深さに数える。スキップした段は次の段にしない', () => {
+    const r = ladder(85, [{ status: 'bought' }, {}, { status: 'skipped' }]);
+    expect(r.current?.step).toBe(1);
+    expect(r.upcoming?.step).toBe(2);
+    expect(ladder(75, [{}, {}, { status: 'skipped' }]).upcoming?.step).toBe(4);
+  });
+
+  it('最後の段まで届いたら次はない', () => {
+    const r = ladder(20);
+    expect(r.current?.step).toBe(5);
+    expect(r.upcoming).toBeNull();
   });
 });

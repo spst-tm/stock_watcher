@@ -174,3 +174,19 @@ export function findOrderIssues(resolved: ResolvedDip[]): number[] {
   }
   return issues;
 }
+
+/**
+ * いまの Depth Level（現在値がいちばん深く届いている段）と、その次に届く段。
+ * 購入済みの段も「届いている」に数える（価格で見た深さを出すため）。スキップした段は次の段に選ばない。
+ */
+export function currentDepth(
+  dips: ResolvedDip[],
+  price: number | null,
+): { current: ResolvedDip | null; upcoming: ResolvedDip | null } {
+  if (price == null) return { current: null, upcoming: null };
+  const priced = dips.filter((d) => d.targetPrice != null).sort((a, b) => b.targetPrice! - a.targetPrice!);
+  let current: ResolvedDip | null = null;
+  for (const d of priced) if (price <= d.targetPrice!) current = d;
+  const upcoming = priced.find((d) => price > d.targetPrice! && d.displayStatus !== 'skipped') ?? null;
+  return { current, upcoming };
+}

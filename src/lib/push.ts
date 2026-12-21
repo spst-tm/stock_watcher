@@ -12,6 +12,7 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { functionError } from './function-error';
 import { isIosDevice as isIos, isStandaloneApp as isStandalone } from './pwa';
 import { supabase } from './supabase';
 
@@ -80,16 +81,6 @@ function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   return bytes;
-}
-
-async function functionError(error: unknown): Promise<Error> {
-  // supabase-js の FunctionsHttpError は本文（{ error }）を context に持つ
-  const context = (error as { context?: Response }).context;
-  if (context && typeof context.json === 'function') {
-    const body = (await context.json().catch(() => null)) as { error?: string } | null;
-    if (body?.error) return new Error(body.error);
-  }
-  return error instanceof Error ? error : new Error(String(error));
 }
 
 /**

@@ -23,6 +23,12 @@ export function setMarketDataProvider(next: MarketDataProvider): void {
   listeners.forEach((l) => l());
 }
 
+/** 同じ実装のまま読み直させる（手動更新のあと） */
+export function reloadMarketData(): void {
+  version++;
+  listeners.forEach((l) => l());
+}
+
 /** 実装が変わるたびに増える番号（読み直しのきっかけに使う） */
 export function getMarketDataVersion(): number {
   return version;

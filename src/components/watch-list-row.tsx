@@ -6,7 +6,7 @@ import { dipStatus } from '@/components/instrument-row';
 import { Text } from '@/components/text';
 import type { WatchSnapshot } from '@/hooks/use-market-data';
 import { categoryMetrics, type Metric } from '@/lib/categories';
-import { dipStepName, type ResolvedDip } from '@/lib/dips';
+import { BaseRefLabel, currentDepth, dipStepName, type ResolvedDip } from '@/lib/dips';
 import { formatPrice } from '@/lib/format';
 import type { ListCategory } from '@/lib/types';
 import { dipStepColor, Layout, Space, useTheme } from '@/theme';
@@ -25,7 +25,8 @@ type WatchListRowProps = {
  * ウォッチ一覧の行。
  *   [ロゴ] ティッカー           価格
  *          銘柄名               前日比
- *          ●●○ 押し目の段階
+ *          ●●○ いまの Depth Level・次の段まで
+ *          基準価格（1年高値など）
  *          カテゴリの指標（配当利回り・優待・売上成長など）
  */
 export function WatchListRow({ snap, category, listColor, loading, onPress }: WatchListRowProps) {
@@ -33,7 +34,8 @@ export function WatchListRow({ snap, category, listColor, loading, onPress }: Wa
   const { instrument, quote, next, dips } = snap;
   const status = quote ? dipStatus(quote.price, next?.targetPrice ?? null) : 'unset';
   const ring = status === 'reached' ? colors.dipReached : status === 'near' ? colors.dipNear : null;
-  const metrics = categoryMetrics(category, {
+  // カテゴリなしの「高値から」は基準価格の行と重なるので出さない
+  const metrics = category == null ? [] : categoryMetrics(category, {
     instrument,
     price: quote?.price ?? null,
     fundamentals: snap.fundamentals,
@@ -75,25 +77,19 @@ export function WatchListRow({ snap, category, listColor, loading, onPress }: Wa
         </View>
       </View>
       <View style={styles.bottom}>
-        <DipProgress dips={dips} price={quote?.price ?? null} next={next} currency={instrument.currency} />
+        <DipProgress dips={dips} price={quote?.price ?? null} currency={instrument.currency} />
+        <BasePrice snap={snap} />
         <Metrics metrics={metrics} />
       </View>
     </Pressable>
   );
 }
 
-/** 押し目の段を丸で並べる（購入済み・到達 = 塗り、未到達 = 薄い丸、スキップ = 線）と、次の段までの距離 */
-function DipProgress({
-  dips,
-  price,
-  next,
-  currency,
-}: {
-  dips: ResolvedDip[];
-  price: number | null;
-  next: ResolvedDip | null;
-  currency: 'JPY' | 'USD';
-}) {
+/**
+ * 押し目の段を丸で並べる（購入済み・到達 = 塗り、未到達 = 輪、スキップ = 薄い輪）と、
+ * いまの Depth Level（現在値がいちばん深く届いている段）・次の段までの距離
+ */
+function DipProgress({ dips, price, currency }: { dips: ResolvedDip[]; price: number | null; currency: 'JPY' | 'USD' }) {
   const { colors } = useTheme();
   if (dips.length === 0) {
     return (
@@ -103,22 +99,15 @@ function DipProgress({
     );
   }
   const done = dips.filter((d) => d.displayStatus === 'bought').length;
-  const status = price != null ? dipStatus(price, next?.targetPrice ?? null) : 'unset';
-  let name: string | null = null;
-  let rest = `${done}/${dips.length}段 購入済み`;
-  let color = colors.fgMuted;
-  if (next && next.targetPrice != null && price != null) {
-    name = dipStepName(next.step);
-    if (status === 'reached') {
-      rest = '到達';
-      color = colors.dipReached;
-    } else {
-      rest = `まで ${((price / next.targetPrice - 1) * 100).toFixed(1)}%`;
-      if (status === 'near') color = colors.dipNear;
-    }
-  }
-  const label = name ? `${name} ${rest}` : rest;
-  const a11y = `押し目 ${dips.length}段のうち${done}段購入済み。${label}${next?.targetPrice != null ? `（${formatPrice(next.targetPrice, currency)}）` : ''}`;
+  const { current, upcoming } = currentDepth(dips, price);
+  const toNext =
+    upcoming?.targetPrice != null && price != null ? ((price / upcoming.targetPrice - 1) * 100).toFixed(1) : null;
+  const near = price != null && upcoming?.targetPrice != null && dipStatus(price, upcoming.targetPrice) === 'near';
+  const a11y = [
+    `押し目 ${dips.length}段のうち${done}段購入済み。`,
+    current ? `いま ${dipStepName(current.step)}。` : '',
+    upcoming && toNext ? `${dipStepName(upcoming.step)}（${formatPrice(upcoming.targetPrice!, currency)}）まで ${toNext}%` : '',
+  ].join('');
 
   return (
     <View style={styles.dips} accessible accessibilityLabel={a11y}>
@@ -136,11 +125,64 @@ function DipProgress({
           );
         })}
       </View>
-      <Text variant="caption" tabular numberOfLines={1} style={[styles.dipText, { color }]}>
-        {name ? <Text variant="caption" style={{ color: dipStepColor(next!.step), fontWeight: '700' }}>{name} </Text> : null}
-        {rest}
+      <Text variant="caption" tabular numberOfLines={1} style={styles.dipText}>
+        {current ? (
+          <>
+            <Text variant="caption" color="fgMuted">
+              いま{' '}
+            </Text>
+            <Text variant="caption" style={{ color: dipStepColor(current.step), fontWeight: '700' }}>
+              {dipStepName(current.step)}
+            </Text>
+          </>
+        ) : null}
+        {current && upcoming && toNext ? (
+          <Text variant="caption" color="fgMuted">
+            {'  '}
+          </Text>
+        ) : null}
+        {upcoming && toNext ? (
+          <Text variant="caption" style={{ color: near ? colors.dipNear : colors.fgMuted }}>
+            {current ? `Lv.${upcoming.step}` : dipStepName(upcoming.step)} まで {toNext}%
+          </Text>
+        ) : null}
+        {!current && !(upcoming && toNext) ? (
+          <Text variant="caption" color="fgMuted">
+            {done}/{dips.length}段 購入済み
+          </Text>
+        ) : null}
       </Text>
     </View>
+  );
+}
+
+/** 押し目の基準価格（自分で決めた価格、または選んだ基準）と、そこから何%下がっているか */
+function BasePrice({ snap }: { snap: WatchSnapshot }) {
+  const { colors } = useTheme();
+  if (snap.basePrice == null) return null;
+  const price = snap.quote?.price ?? null;
+  const fromBase = price != null && snap.basePrice > 0 ? price / snap.basePrice - 1 : null;
+  const label = snap.watch.basePrice != null ? '自分で決めた価格' : BaseRefLabel[snap.watch.baseRef ?? 'high_1y'];
+  return (
+    <Text variant="caption" tabular numberOfLines={1}>
+      <Text variant="caption" color="fgMuted">
+        基準{' '}
+      </Text>
+      {formatPrice(snap.basePrice, snap.instrument.currency)}
+      <Text variant="caption" color="fgMuted">
+        {' '}（{label}）から{' '}
+      </Text>
+      {fromBase != null ? (
+        <Text variant="caption" tabular style={{ color: fromBase < 0 ? colors.loss : colors.fg }}>
+          {fromBase < 0 ? '−' : fromBase > 0 ? '+' : ''}
+          {Math.abs(fromBase * 100).toFixed(1)}%
+        </Text>
+      ) : (
+        <Text variant="caption" color="fgMuted">
+          —
+        </Text>
+      )}
+    </Text>
   );
 }
 

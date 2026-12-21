@@ -107,3 +107,6 @@ export const Motion = {
 
 /** 押したときの不透明度 */
 export const PressedOpacity = 0.6;
+
+/** 押せない（無効・処理中）ときの不透明度（SPICA の .sp-button:disabled と同じ） */
+export const DisabledOpacity = 0.45;

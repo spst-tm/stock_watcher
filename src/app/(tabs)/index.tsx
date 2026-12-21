@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ArrowUpDown, Bell, Layers, Plus, Star } from 'lucide-react-native';
+import { ArrowUpDown, Bell, Layers, Plus, RefreshCw, Star } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { useWatchSnapshots } from '@/hooks/use-market-data';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
 import { CategoryLabel, categoryOf, ListCategories } from '@/lib/categories';
 import { isMockProvider } from '@/lib/market-data';
+import { useFundamentalsRefresh } from '@/lib/refresh-fundamentals';
 import { groupByReachedDepth, sortWatches, WatchSortLabel, WatchSorts, type WatchSort } from '@/lib/sort';
 import { dipStepName } from '@/lib/dips';
 import type { ListCategory, Watch, Watchlist } from '@/lib/types';
@@ -44,6 +45,7 @@ export default function WatchScreen() {
   useWidgetSync(snapshots, market.loading);
   const [selected, setSelected] = useState(ALL);
   const [sort, setSort] = useState<WatchSort>('default');
+  const refresh = useFundamentalsRefresh();
 
   const lists = sortedLists(state);
   const unlisted = unlistedWatches(state);
@@ -108,8 +110,22 @@ export default function WatchScreen() {
     <Screen
       title="ウォッチ"
       actions={
-<IconButton label="アラート" icon={Bell} onPress={() => router.push('/alerts')} />
+        <View style={styles.actions}>
+          <IconButton
+            label={refresh.busy ? '指標を更新中' : refresh.wait > 0 ? `指標の更新はあと${refresh.wait}秒で押せます` : '指標を更新'}
+            icon={RefreshCw}
+            disabled={refresh.busy || refresh.wait > 0}
+            onPress={() => void refresh.run()}
+          />
+          <IconButton label="アラート" icon={Bell} onPress={() => router.push('/alerts')} />
+        </View>
       }>
+      {refresh.message ? (
+        <Text variant="caption" color="fgMuted" style={styles.refreshMessage} accessibilityLiveRegion="polite">
+          {refresh.message}
+          {!refresh.busy && refresh.wait > 0 ? `（次は${refresh.wait}秒後）` : ''}
+        </Text>
+      ) : null}
       {/* .sp-balance: いちばん大事な数字 = 今、買い場の近くにある銘柄の数 */}
       <View style={styles.balance} accessible>
         <Text variant="caption" color="fgMuted">
@@ -242,6 +258,8 @@ export default function WatchScreen() {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row' },
+  refreshMessage: { textAlign: 'center' },
   balance: { alignItems: 'center', paddingTop: Space.s4, gap: Space.s1 },
   balanceMeta: { flexDirection: 'row', alignItems: 'center', gap: Space.s1 },
   lists: { gap: Space.s3 },
