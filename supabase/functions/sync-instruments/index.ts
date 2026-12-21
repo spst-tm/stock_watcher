@@ -7,7 +7,7 @@
  * 米国株: Finnhub /stock/symbol（主要取引所の普通株・ETF・ADR）
  * 一覧から消えた銘柄は is_active = false にする（ウォッチ済みのデータは残す）。
  */
-import { checkIngestSecret, json, requireEnv } from '../_shared/auth.ts';
+import { checkIngestSecret, errorMessage, json, requireEnv } from '../_shared/auth.ts';
 import { fetchJpxListed } from '../_shared/jpx.ts';
 import { createServiceClient, upsertInstruments, withRun } from '../_shared/db.ts';
 import { createFinnhubClient, normalizeFinnhubSymbol } from '../_shared/finnhub.ts';
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     return json(summary);
   } catch (err) {
     console.error(err);
-    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ error: errorMessage(err) }, 500);
   }
 });
 

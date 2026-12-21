@@ -7,7 +7,7 @@
  * 米国株: Finnhub /company-news（直近3日）
  * 見出し・リンク・配信元だけを news_items に保存する。同じ URL は入れ直さない。
  */
-import { checkIngestSecret, json } from '../_shared/auth.ts';
+import { checkIngestSecret, errorMessage, json } from '../_shared/auth.ts';
 import { createServiceClient, getWatchedInstruments, upsertNews, withRun } from '../_shared/db.ts';
 import { addDays, dateIn, NEW_YORK } from '../_shared/dates.ts';
 import { createDeadline, createRateLimiter } from '../_shared/http.ts';
@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     return json(summary);
   } catch (err) {
     console.error(err);
-    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ error: errorMessage(err) }, 500);
   }
 });
 
