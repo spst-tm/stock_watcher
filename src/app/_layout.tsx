@@ -51,6 +51,7 @@ export default function RootLayout() {
         <Stack.Screen name="search" options={{ presentation: 'modal', title: '銘柄を追加' }} />
         <Stack.Screen name="lists" options={{ presentation: 'modal', title: 'リストを編集' }} />
         <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: 'ログイン' }} />
+        <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );
