@@ -3,7 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { ListRow, ListSection } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { confirmDestructive } from '@/lib/dialog';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { resetWatchState } from '@/lib/watch-store';
 import { Radius, Spacing, TextStyles, useTheme, type ColorToken } from '@/theme';
 
 const signalTokens: { token: ColorToken; label: string }[] = [
@@ -22,6 +24,23 @@ export default function SettingsScreen() {
       <ListSection header="接続">
         <ListRow title="Supabase" detail={isSupabaseConfigured ? '接続設定あり' : '未設定'} />
         <ListRow title="外観" detail={scheme === 'dark' ? 'ダーク' : 'ライト'} />
+      </ListSection>
+
+      <ListSection header="データ" footer="ウォッチリストはこの端末に保存しています（ログインと同期は今後対応）。">
+        <ListRow
+          title="お試しデータに戻す"
+          trailing={<Text variant="body" color="tint">実行</Text>}
+          onPress={async () => {
+            if (await confirmDestructive('お試しデータに戻しますか？', 'いまのリストと押し目の設定は消えます。', '戻す')) resetWatchState('demo');
+          }}
+        />
+        <ListRow
+          title="すべて消す"
+          trailing={<Text variant="body" color="loss">削除</Text>}
+          onPress={async () => {
+            if (await confirmDestructive('すべて消しますか？', 'リストと押し目の設定がすべて消えます。')) resetWatchState('empty');
+          }}
+        />
       </ListSection>
 
       <ListSection header="デザイントークン・カラー" footer="色は意味にだけ使います。それ以外はグレースケールです。">

@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+
+import { dipTargetPrice, findOrderIssues, nextDip, recentHigh, resolveDips, simpleMovingAverage, summarizePlan } from './dips';
+import type { DailyBar } from './market-data/types';
+import type { DipLevel } from './types';
+
+const level = (over: Partial<DipLevel>): DipLevel => ({
+  id: `d${over.step ?? 1}`,
+  watchId: 'w',
+  step: 1,
+  kind: 'price',
+  value: 100,
+  shares: 100,
+  status: 'pending',
+  boughtPrice: null,
+  reachedAt: null,
+  ...over,
+});
+
+const bar = (date: string, close: number, high = close): DailyBar => ({ date, open: close, high, low: close, close, volume: 1 });
+
+describe('dipTargetPrice', () => {
+  it('価格指定はそのまま', () => {
+    expect(dipTargetPrice({ kind: 'price', value: 2700 }, { basePrice: null })).toBe(2700);
+  });
+  it('下落率は基準価格から計算する', () => {
+    expect(dipTargetPrice({ kind: 'drawdown_pct', value: 10 }, { basePrice: 3000 })).toBeCloseTo(2700);
+  });
+  it('基準価格がなければ決まらない', () => {
+    expect(dipTargetPrice({ kind: 'drawdown_pct', value: 10 }, { basePrice: null })).toBeNull();
+  });
+  it('移動平均は日足から計算する', () => {
+    const bars = [bar('2026-01-01', 10), bar('2026-01-02', 20), bar('2026-01-05', 30)];
+    expect(dipTargetPrice({ kind: 'moving_average', value: 2 }, { basePrice: null, bars })).toBe(25);
+    expect(simpleMovingAverage(bars, 5)).toBeNull();
+  });
+});
+
+describe('recentHigh', () => {
+  it('高値の最大を返す（高値がなければ終値）', () => {
+    expect(recentHigh([bar('a', 10, 12), { ...bar('b', 15), high: null }, bar('c', 11)])).toBe(15);
+    expect(recentHigh([])).toBeNull();
+  });
+});
+
+describe('resolveDips', () => {
+  const levels = [level({ step: 2, value: 90 }), level({ step: 1, value: 100 })];
+
+  it('段の順に並べ、距離を付ける', () => {
+    const r = resolveDips(levels, { basePrice: null }, 105);
+    expect(r.map((d) => d.step)).toEqual([1, 2]);
+    expect(r[0].distance).toBeCloseTo(0.05);
+    expect(r[0].displayStatus).toBe('pending');
+  });
+
+  it('現在値が押し目以下なら到達', () => {
+    const r = resolveDips(levels, { basePrice: null }, 95);
+    expect(r.map((d) => d.displayStatus)).toEqual(['reached', 'pending']);
+    expect(nextDip(r)?.step).toBe(1);
+  });
+
+  it('到達の記録があれば、値が戻っても到達のまま', () => {
+    const r = resolveDips([level({ reachedAt: '2026-12-01T00:00:00Z' })], { basePrice: null }, 120);
+    expect(r[0].displayStatus).toBe('reached');
+  });
+
+  it('次の押し目は購入済み・スキップを飛ばす', () => {
+    const r = resolveDips(
+      [level({ step: 1, status: 'bought' }), level({ step: 2, value: 90, status: 'skipped' }), level({ step: 3, value: 80 })],
+      { basePrice: null },
+      85,
+    );
+    expect(nextDip(r)?.step).toBe(3);
+  });
+
+  it('全段が終わっていれば次はない', () => {
+    expect(nextDip(resolveDips([level({ status: 'bought' })], { basePrice: null }, 100))).toBeNull();
+  });
+});
+
+describe('summarizePlan', () => {
+  it('スキップを除いて予算と平均取得単価を出す。購入済みは実際の単価を使う', () => {
+    const r = resolveDips(
+      [
+        level({ step: 1, value: 100, shares: 100, status: 'bought', boughtPrice: 98 }),
+        level({ step: 2, value: 90, shares: 100 }),
+        level({ step: 3, value: 80, shares: 200, status: 'skipped' }),
+      ],
+      { basePrice: null },
+      95,
+    );
+    const s = summarizePlan(r);
+    expect(s.totalShares).toBe(200);
+    expect(s.totalCost).toBe(9800 + 9000);
+    expect(s.averagePrice).toBe(94);
+    expect(s.boughtShares).toBe(100);
+    expect(s.boughtAveragePrice).toBe(98);
+    expect(s.incomplete).toBe(false);
+  });
+
+  it('価格が決まらない段があれば不完全とする', () => {
+    const s = summarizePlan(resolveDips([level({ kind: 'drawdown_pct', value: 10 })], { basePrice: null }, 100));
+    expect(s.incomplete).toBe(true);
+    expect(s.averagePrice).toBeNull();
+  });
+});
+
+describe('findOrderIssues', () => {
+  it('上の段より高い押し目を見つける', () => {
+    const r = resolveDips([level({ step: 1, value: 100 }), level({ step: 2, value: 110 }), level({ step: 3, value: 90 })], { basePrice: null }, 120);
+    expect(findOrderIssues(r)).toEqual([2]);
+  });
+});

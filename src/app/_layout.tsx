@@ -1,7 +1,6 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, type Theme as NavigationTheme } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme as NavigationTheme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
-import AppTabs from '@/components/app-tabs';
 import { useTheme } from '@/theme';
 
 export default function RootLayout() {
@@ -22,7 +21,14 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <StatusBar style="auto" />
-      <AppTabs />
+      {/* タブの上に、銘柄詳細（プッシュ）と検索・編集（シート）を重ねる */}
+      <Stack screenOptions={{ headerTintColor: colors.tint, headerBackButtonDisplayMode: 'minimal' }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'ウォッチ' }} />
+        <Stack.Screen name="watch/[id]/index" options={{ title: '' }} />
+        <Stack.Screen name="watch/[id]/dip" options={{ presentation: 'modal', title: '押し目' }} />
+        <Stack.Screen name="search" options={{ presentation: 'modal', title: '銘柄を追加' }} />
+        <Stack.Screen name="lists" options={{ presentation: 'modal', title: 'リストを編集' }} />
+      </Stack>
     </ThemeProvider>
   );
 }

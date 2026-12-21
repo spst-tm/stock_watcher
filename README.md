@@ -20,11 +20,19 @@
 
 ```
 src/
-  app/          画面（Expo Router のルート）。ウォッチ / アラート / ニュース / 設定 の4タブ
-  components/   共通コンポーネント（Text, Screen, ListSection, InstrumentRow など）
+  app/
+    (tabs)/     下部タブ: ウォッチ / アラート / ニュース / 設定
+    watch/[id]/ 銘柄の詳細（押し目・試算・リスト・メモ）と押し目の編集
+    search.tsx  銘柄を探して追加
+    lists.tsx   リストの作成・名前変更・並べ替え・削除
+  components/   共通コンポーネント（Text, Screen, ListSection, InstrumentRow, form など）
   theme/        デザイントークン（色・文字・余白）と useTheme()
-  lib/          Supabase クライアント、型、数値の整形
-  data/         画面確認用のサンプルデータ（API につないだら消す）
+  hooks/        useMarketData / useWatchSnapshots（株価と押し目の表示用データ）
+  lib/
+    market-data/  株価データの取得口（MarketDataProvider）とモック実装
+    watch-store/  ウォッチリストの状態と操作（端末に保存）
+    dips.ts       段階的な押し目の計算（価格・距離・予算・平均取得単価）
+    alerts.ts     押し目到達・接近・急落の判定と間引き（判定ジョブでも使う）
 supabase/
   migrations/   DB スキーマ（RLS 込み）
   seed.sql      ローカル開発用の銘柄マスタ
@@ -39,7 +47,7 @@ npm run web      # ブラウザで開く
 npm start        # QR コードを iPhone のカメラで読むと Expo Go で開く
 ```
 
-Supabase なしでも、サンプルデータで画面は動きます。
+Supabase なしでも、モックの株価とお試しのウォッチリストで画面は動きます。ウォッチリストは端末に保存され、設定画面から「お試しデータに戻す」「すべて消す」ができます。
 
 ### Supabase につなぐ
 ローカルで動かす場合（Docker が必要）:
@@ -55,6 +63,7 @@ cp .env.example .env.local  # 表示された値を書き込む
 ```bash
 npm run typecheck   # 型チェック
 npm run lint        # ESLint
+npm test            # ロジック（src/lib）の単体テスト（Vitest）
 npm run build:web   # Web の静的ビルド（dist/）
 ```
 
