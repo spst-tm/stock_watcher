@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { initAuth } from '@/lib/auth';
 import { FontAssets, useTheme } from '@/theme';
 
 // フォントを読み込むまでスプラッシュを出しておく
@@ -12,6 +13,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts(FontAssets);
+
+  // ログイン状態を読み、ログイン中ならウォッチリストの同期を始める
+  useEffect(() => initAuth(), []);
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();
@@ -46,6 +50,7 @@ export default function RootLayout() {
         <Stack.Screen name="watch/[id]/dip" options={{ presentation: 'modal', title: '押し目' }} />
         <Stack.Screen name="search" options={{ presentation: 'modal', title: '銘柄を追加' }} />
         <Stack.Screen name="lists" options={{ presentation: 'modal', title: 'リストを編集' }} />
+        <Stack.Screen name="sign-in" options={{ presentation: 'modal', title: 'ログイン' }} />
       </Stack>
     </ThemeProvider>
   );

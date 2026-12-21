@@ -14,6 +14,7 @@ import { SearchField } from '@/components/search-field';
 import { Text } from '@/components/text';
 import { useWatchSnapshots, type WatchSnapshot } from '@/hooks/use-market-data';
 import { useWidgetSync } from '@/hooks/use-widget-sync';
+import { isMockProvider } from '@/lib/market-data';
 import type { Watch } from '@/lib/types';
 import { sortedLists, unlistedWatches, useWatchState, watchesInList } from '@/lib/watch-store';
 import { Space, useTheme } from '@/theme';
@@ -117,11 +118,11 @@ export default function WatchScreen() {
           <ListSection
             title={sectionTitle}
             meta={`${watches.length} 銘柄`}
-            footer={market.error ? `株価を読み込めませんでした: ${market.error}` : '株価はサンプル（モック）です。'}>
+            footer={market.error ? `株価を読み込めませんでした: ${market.error}` : isMockProvider() ? '株価はサンプルです。設定からログインすると実際の株価になります。' : undefined}>
             {watches.length === 0 ? <ListRow title="銘柄を追加" detail="＋" onPress={addToCurrent} /> : null}
             {watches.map((w) => {
               const snap = snapshots[w.id];
-              return snap ? <WatchRow key={w.id} snap={snap} /> : null;
+              return snap ? <WatchRow key={w.id} snap={snap} loading={market.loading} /> : null;
             })}
           </ListSection>
         </View>
@@ -130,10 +131,10 @@ export default function WatchScreen() {
   );
 }
 
-function WatchRow({ snap }: { snap: WatchSnapshot }) {
+function WatchRow({ snap, loading }: { snap: WatchSnapshot; loading: boolean }) {
   const { instrument, quote, next, watch, bars } = snap;
   const open = () => router.push({ pathname: '/watch/[id]', params: { id: watch.id } });
-  if (!quote) return <ListRow title={instrument.name} detail="読み込み中…" onPress={open} />;
+  if (!quote) return <ListRow title={instrument.name} detail={loading ? '読み込み中…' : '株価の取り込み待ち'} onPress={open} />;
   return (
     <InstrumentRow
       instrument={instrument}

@@ -32,5 +32,5 @@ export function buildDemoState(): WatchState {
 
   [s, w] = addWatch(s, inst('US:NVDA'), [us]);
   [s] = addWatch(s, inst('US:MSFT'), [us]);
-  return s;
+  return { ...s, origin: 'demo' };
 }
