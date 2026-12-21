@@ -1,0 +1,51 @@
+name: Deploy web
+
+# main に入るたびに Web 版をビルドして GitHub Pages に公開する
+# 公開先: https://spst-tm.github.io/stock_watcher/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build:web
+        env:
+          EXPO_BASE_URL: /stock_watcher
+          # 本番の Supabase。どちらもブラウザに配る前提の公開してよい値（publishable key は RLS の内側でしか読めない）。
+          # 変えたいときは Settings → Secrets and variables → Actions → Variables に同じ名前で置くとそちらが優先される
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'https://wothydloftxwnlrhvdur.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_8qgDKJL4Abu1hH4PsmaebA_AbVvcxsr' }}
+      # 銘柄の詳細（/watch/<id>）など、事前に HTML を作れない URL を開いたときもアプリが立ち上がるようにする
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
