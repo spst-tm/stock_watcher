@@ -5,8 +5,9 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ListRow, ListSection } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { signOut, useSession } from '@/lib/auth';
+import { requestHomeScreenLoginCode, signOut, useSession } from '@/lib/auth';
 import { confirmDestructive, showMessage } from '@/lib/dialog';
+import { isIosBrowserTab } from '@/lib/pwa';
 import { disablePush, enablePush, sendTestPush, usePushState, type PushState } from '@/lib/push';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { resetWatchState, takeSyncNotice, useSyncStatus, type SyncStatus } from '@/lib/watch-store';
@@ -127,6 +128,43 @@ function NotificationSection({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+/**
+ * iPhone の Safari でログインしているとき: ホーム画面のアプリに入れるログインコードを出す。
+ * ホーム画面のアプリは Safari とログイン状態を共有しないため。
+ */
+function HomeScreenLoginSection() {
+  const [code, setCode] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const show = async () => {
+    setBusy(true);
+    try {
+      setCode((await requestHomeScreenLoginCode()).code);
+    } catch (e) {
+      showMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ListSection
+      title="ホーム画面のアプリでログイン"
+      footer={
+        code
+          ? 'ホーム画面のアプリのログイン画面で、メールアドレスとこのコードを入れてください。コードは 1 時間有効で、1 回だけ使えます。'
+          : 'ホーム画面に追加したアプリは、Safari とは別にログインが必要です。コードを出して、アプリのログイン画面に入れてください。'
+      }>
+      {code ? (
+        <ListRow title="ログインコード" trailing={<Text variant="title" tabular selectable>{code}</Text>} />
+      ) : null}
+      <ListRow
+        title={code ? 'コードを出しなおす' : 'ログインコードを出す'}
+        trailing={<Text variant="bodySm" color={busy ? 'fgMuted' : 'primary'}>{busy ? '発行中…' : '出す'}</Text>}
+        onPress={busy ? undefined : show}
+      />
+    </ListSection>
+  );
+}
+
 export default function SettingsScreen() {
   const session = useSession();
   const status = useSyncStatus();
@@ -169,6 +207,8 @@ export default function SettingsScreen() {
           <ListRow title="ログイン" onPress={isSupabaseConfigured ? () => router.push('/sign-in') : undefined} detail={isSupabaseConfigured ? undefined : '設定なし'} />
         )}
       </ListSection>
+
+      {session && isIosBrowserTab() ? <HomeScreenLoginSection /> : null}
 
       {Platform.OS === 'web' ? <NotificationSection signedIn={!!session} /> : null}
 
