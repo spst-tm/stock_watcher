@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { recentHigh, resolveDips, nextDip, type ResolvedDip } from '@/lib/dips';
-import { getMarketDataProvider, type DailyBar } from '@/lib/market-data';
+import { getMarketDataProvider, getMarketDataVersion, subscribeMarketData, type DailyBar } from '@/lib/market-data';
 import type { Instrument, Quote, Watch } from '@/lib/types';
 import { dipLevelsOfWatch, type WatchState } from '@/lib/watch-store';
 
@@ -21,7 +21,9 @@ function oneYearAgo(): string {
 
 /** 銘柄の現在値と日足を読む。銘柄の組み合わせが変わったら読み直す */
 export function useMarketData(instruments: Instrument[]): MarketData {
-  const key = instruments.map((i) => i.id).sort().join(',');
+  // 実装（モック / Supabase）が切り替わったら読み直す
+  const version = useSyncExternalStore(subscribeMarketData, getMarketDataVersion, getMarketDataVersion);
+  const key = `${version}|${instruments.map((i) => i.id).sort().join(',')}`;
   // 読み込んだ銘柄の組み合わせ（key）も持ち、いまの key と違えば読み込み中とみなす
   const [data, setData] = useState<Omit<MarketData, 'loading'> & { key: string | null }>({
     key: null,

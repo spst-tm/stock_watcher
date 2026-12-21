@@ -62,6 +62,12 @@ cp .env.example .env.local  # 表示された値を書き込む
 
 クラウドの Supabase を使う場合は、ダッシュボードでプロジェクトを作り、`npx supabase link` → `npx supabase db push` でスキーマを反映し、API Keys ページの URL と Publishable key を `.env.local` に書きます。
 
+### ログインと同期（iPhone と Web で同じウォッチリスト）
+- ログインはメールに届く確認コード（パスワードなし）。初めてのメールアドレスならその場でアカウントができます。
+- Supabase ダッシュボードの **Authentication → Emails → Magic Link** のテンプレートに `{{ .Token }}` を入れてください（コードがメールに載るようにするため）。例: `<p>ログインコード: <strong>{{ .Token }}</strong></p>`
+- ログイン前はモックの株価とお試しデータ（端末内だけ）。ログインすると株価は Supabase の実データになり、ウォッチリストは Supabase に保存されます。
+- 初めてログインしたとき Supabase 側が空なら、端末で作ったウォッチリストを引き継ぎます（お試しデータのままなら引き継ぎません）。
+
 ## よく使うコマンド
 ```bash
 npm run typecheck   # 型チェック

@@ -1,11 +1,14 @@
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListRow, ListSection } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { confirmDestructive } from '@/lib/dialog';
+import { signOut, useSession } from '@/lib/auth';
+import { confirmDestructive, showMessage } from '@/lib/dialog';
 import { isSupabaseConfigured } from '@/lib/supabase';
-import { resetWatchState } from '@/lib/watch-store';
+import { resetWatchState, takeSyncNotice, useSyncStatus, type SyncStatus } from '@/lib/watch-store';
 import { Radius, SpicaTextStyles, Space, useTheme, type ColorToken } from '@/theme';
 
 const signalTokens: { token: ColorToken; label: string }[] = [
@@ -34,27 +37,81 @@ function Swatch({ token }: { token: ColorToken }) {
   );
 }
 
+function syncLabel(status: SyncStatus): string {
+  switch (status.kind) {
+    case 'local':
+      return 'この端末だけ';
+    case 'syncing':
+      return '同期中…';
+    case 'synced':
+      return '同期ずみ';
+    case 'error':
+      return '同期できませんでした';
+  }
+}
+
 export default function SettingsScreen() {
+  const session = useSession();
+  const status = useSyncStatus();
+
+  useEffect(() => {
+    if (status.kind !== 'synced') return;
+    const notice = takeSyncNotice();
+    if (notice) showMessage('ウォッチリストを引き継ぎました', notice);
+  }, [status]);
+
   return (
     <Screen title="設定">
+      <ListSection
+        title="アカウント"
+        footer={
+          !isSupabaseConfigured
+            ? 'Supabase の接続設定がないため、ウォッチリストはこの端末だけに保存されます。'
+            : session
+              ? status.kind === 'error'
+                ? status.message
+                : 'iPhone と Web で同じウォッチリストを使えます。'
+              : 'ログインすると、iPhone と Web で同じウォッチリストを使えます。'
+        }>
+        {session ? (
+          <>
+            <ListRow title="ログイン中" detail={session.user.email ?? ''} />
+            <ListRow title="ウォッチリスト" detail={syncLabel(status)} />
+            <ListRow
+              title="ログアウト"
+              trailing={<Text variant="bodySm" color="danger">ログアウト</Text>}
+              onPress={async () => {
+                if (await confirmDestructive('ログアウトしますか？', 'この端末からウォッチリストが消えます（Supabase には残ります）。', 'ログアウト')) {
+                  await signOut();
+                }
+              }}
+            />
+          </>
+        ) : (
+          <ListRow title="ログイン" onPress={isSupabaseConfigured ? () => router.push('/sign-in') : undefined} detail={isSupabaseConfigured ? undefined : '設定なし'} />
+        )}
+      </ListSection>
+
       <ListSection title="接続">
         <ListRow title="Supabase" detail={isSupabaseConfigured ? '設定ずみ' : 'まだ'} />
         <ListRow title="デザインシステム" detail="SPICA" />
       </ListSection>
 
-      <ListSection title="データ" footer="ウォッチリストはこの端末に保存しています。ログインと同期はこれから。">
-        <ListRow
-          title="お試しデータに戻す"
-          trailing={<Text variant="bodySm" color="primary">戻す</Text>}
-          onPress={async () => {
-            if (await confirmDestructive('お試しデータに戻しますか？', 'いまのリストと押し目の設定は消えます。', '戻す')) resetWatchState('demo');
-          }}
-        />
+      <ListSection title="データ">
+        {session ? null : (
+          <ListRow
+            title="お試しデータに戻す"
+            trailing={<Text variant="bodySm" color="primary">戻す</Text>}
+            onPress={async () => {
+              if (await confirmDestructive('お試しデータに戻しますか？', 'いまのリストと押し目の設定は消えます。', '戻す')) resetWatchState('demo');
+            }}
+          />
+        )}
         <ListRow
           title="すべて消す"
           trailing={<Text variant="bodySm" color="danger">消す</Text>}
           onPress={async () => {
-            if (await confirmDestructive('すべて消しますか？', 'リストと押し目の設定がすべて消えます。', '消す')) resetWatchState('empty');
+            if (await confirmDestructive('すべて消しますか？', session ? 'リストと押し目の設定が、ほかの端末からも消えます。' : 'リストと押し目の設定がすべて消えます。', '消す')) resetWatchState('empty');
           }}
         />
       </ListSection>

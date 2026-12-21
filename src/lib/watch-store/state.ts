@@ -14,6 +14,8 @@ import type {
 
 export type WatchState = {
   version: 1;
+  /** demo: お試しデータのまま手を付けていない / user: ユーザーが作った・触ったデータ */
+  origin?: 'demo' | 'user';
   /** ウォッチ中の銘柄の情報（銘柄マスタのコピー） */
   instruments: Record<string, Instrument>;
   watches: Record<string, Watch>;

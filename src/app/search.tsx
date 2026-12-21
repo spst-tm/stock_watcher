@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Segmented } from '@/components/form';
 import { ListRow, ListSection } from '@/components/list';
 import { Text } from '@/components/text';
-import { getMarketDataProvider } from '@/lib/market-data';
+import { getMarketDataProvider, isMockProvider } from '@/lib/market-data';
 import type { Instrument, Market } from '@/lib/types';
 import { addWatch, findWatchByInstrument, sortedLists, updateWatchStateWith, useWatchState } from '@/lib/watch-store';
 import { fontFor, Layout, Radius, Size, Space, TextStyles, useTheme } from '@/theme';
@@ -77,7 +77,7 @@ export default function SearchScreen() {
         />
         <ListSection
           title={target ? `「${target.name}」に追加` : '追加先のリストがありません（未分類に入ります）'}
-          footer="サンプルの銘柄から検索しています。">
+          footer={isMockProvider() ? 'サンプルの銘柄から検索しています。ログインすると日本株・米国株の全銘柄から探せます。' : '銘柄を追加すると、次の取り込みから株価が入ります。'}>
           {results.length === 0 ? (
             <ListRow title="見つかりませんでした" />
           ) : (
