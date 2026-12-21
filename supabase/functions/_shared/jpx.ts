@@ -2,14 +2,23 @@
  * 日本取引所グループ（JPX）の「東証上場銘柄一覧」（日本株の銘柄マスタ）
  * https://www.jpx.co.jp/markets/statistics-equities/misc/01.html
  *
- * 公式・無料・キー不要。毎月更新の Excel（.xls）。
+ * 公式・無料・キー不要。毎月更新の Excel（2026-12 時点は .xlsx。以前は .xls）。
+ * ファイルの場所が変わっても追えるように、一覧ページからリンクを探して取る。
  * 列: 日付 / コード / 銘柄名 / 市場・商品区分 / 33業種コード / 33業種区分 / ...
  */
 import * as XLSX from 'xlsx';
 import { type InstrumentRow } from './types.ts';
 import { type FetchLike, fetchWithRetry } from './http.ts';
 
-export const JPX_LISTED_URL = 'https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xls';
+export const JPX_LISTED_PAGE = 'https://www.jpx.co.jp/markets/statistics-equities/misc/01.html';
+/** 一覧ページからリンクが見つからなかったときに使う */
+export const JPX_LISTED_URL = 'https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx';
+
+/** 一覧ページの HTML から data_j.xls(x) のリンクを探す */
+export function findJpxListedLink(html: string, pageUrl = JPX_LISTED_PAGE): string | null {
+  const m = html.match(/href="([^"]*data_j\.xlsx?)"/i);
+  return m ? new URL(m[1], pageUrl).toString() : null;
+}
 
 /** 市場・商品区分 → exchange 列の値。ここに無い区分（PRO Market、出資証券など）は取り込まない */
 export function jpxSegmentToExchange(segment: string): string | null {
@@ -29,6 +38,7 @@ export function normalizeJpxRow(row: Record<string, unknown>): InstrumentRow | n
   return { market: 'JP', symbol: code, name, name_en: null, exchange, currency: 'JPY', is_active: true };
 }
 
+/** .xls / .xlsx のどちらでも読める */
 export function parseJpxListedXls(data: Uint8Array): InstrumentRow[] {
   const book = XLSX.read(data, { type: 'array' });
   const sheet = book.Sheets[book.SheetNames[0]];
@@ -37,6 +47,11 @@ export function parseJpxListedXls(data: Uint8Array): InstrumentRow[] {
 }
 
 export async function fetchJpxListed(opts: { url?: string; fetch?: FetchLike } = {}): Promise<InstrumentRow[]> {
-  const res = await fetchWithRetry(opts.url ?? JPX_LISTED_URL, {}, { fetch: opts.fetch });
+  let url = opts.url;
+  if (!url) {
+    const page = await fetchWithRetry(JPX_LISTED_PAGE, {}, { fetch: opts.fetch });
+    url = findJpxListedLink(await page.text()) ?? JPX_LISTED_URL;
+  }
+  const res = await fetchWithRetry(url, {}, { fetch: opts.fetch });
   return parseJpxListedXls(new Uint8Array(await res.arrayBuffer()));
 }

@@ -16,8 +16,8 @@ pg_cron ──(pg_net)──▶ Edge Functions ──▶ Yahoo Finance / JPX / F
 
 | 用途 | データ源 | 費用 | メモ |
 | --- | --- | --- | --- |
-| 日本株の日足 | Yahoo Finance チャート API（既定） | 無料・キー不要 | 公式 API ではない（下の注意）。分割調整済み。17:00 JST 時点で当日の終値が取れる |
-| 日本株の銘柄一覧 | [JPX 東証上場銘柄一覧](https://www.jpx.co.jp/markets/statistics-equities/misc/01.html) | 無料・公式 | 月1回更新の Excel。プライム・スタンダード・グロース・ETF・REIT を取り込む |
+| 日本株の日足 | Yahoo Finance チャート API（既定） | 無料・キー不要 | 公式 API ではない（下の注意）。分割調整済み。17:00 JST 時点で当日の終値が取れる。2026-12 にクラウドから取得できることを確認 |
+| 日本株の銘柄一覧 | [JPX 東証上場銘柄一覧](https://www.jpx.co.jp/markets/statistics-equities/misc/01.html) | 無料・公式 | 月1回更新の Excel（2026-12 に取得して読めることを確認）。プライム・スタンダード・グロース・ETF・REIT を取り込む |
 | 日本株のニュース | Google ニュース RSS | 無料 | 公式 API ではない。見出し・リンク・配信元だけ保存 |
 | 米国株の当日の四本値 | [Finnhub](https://finnhub.io/) `/quote` | 無料（60 回/分） | 引け後に取ると当日の日足になる。出来高は取れない |
 | 米国株の過去の日足 | Yahoo Finance（既定）／ [Tiingo](https://www.tiingo.com/)（キーがあれば） | 無料 | Finnhub の無料枠は `/stock/candle` が使えないため |

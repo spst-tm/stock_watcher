@@ -6,7 +6,7 @@ import { normalizeTiingoPrice, toTiingoTicker } from './tiingo.ts';
 import { buildJapaneseNewsQuery, parseGoogleNewsRss } from './google-news.ts';
 import { createDeadline, fetchWithRetry, HttpError } from './http.ts';
 import { normalizeYahooChart, toYahooTicker } from './yahoo.ts';
-import { jpxSegmentToExchange, parseJpxListedXls } from './jpx.ts';
+import { findJpxListedLink, jpxSegmentToExchange, parseJpxListedXls } from './jpx.ts';
 import * as XLSX from 'xlsx';
 
 Deno.test('dates', () => {
@@ -212,6 +212,10 @@ Deno.test('Yahoo Finance チャート → 日足（取引所の現地日付、�
 Deno.test('JPX 上場銘柄一覧（xls）', () => {
   assertEquals(jpxSegmentToExchange('プライム（内国株式）'), 'プライム');
   assertEquals(jpxSegmentToExchange('PRO Market'), null);
+  assertEquals(
+    findJpxListedLink('<a href="/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx">一覧</a>'),
+    'https://www.jpx.co.jp/markets/statistics-equities/misc/tvdivq0000001vg2-att/data_j.xlsx',
+  );
   const sheet = XLSX.utils.json_to_sheet([
     { '日付': 20261130, 'コード': 7203, '銘柄名': 'トヨタ自動車', '市場・商品区分': 'プライム（内国株式）' },
     { '日付': 20261130, 'コード': '130A', '銘柄名': 'Veritas In Silico', '市場・商品区分': 'グロース（内国株式）' },
